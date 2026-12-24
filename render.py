@@ -8,7 +8,7 @@ from engine.timeline import exposure
 from engine import stage
 G = {}
 def frame(f):
-    shot, P = G['shot'], G['P']; g = exposure(f, shot.get('twos', [])); p = dict(P[g]); p['fly_now'] = P[f]['fly']; p['land'] = P[f]['land']
+    shot, P = G['shot'], G['P']; g = exposure(f, shot.get('twos', [])); p = dict(P[g]); p['now'] = P[f]
     s = skia.Surface(*shot['size']); G['stage'].draw(s.getCanvas(), f, p); return s.makeImageSnapshot()
 def init(shot, P, cache):
     L = pickle.load(open(cache, 'rb')); G.update(shot=shot, P=P, stage=stage.Stage(shot, {k: (skia.Image.MakeFromEncoded(skia.Data(b)).makeRasterImage(), p) for k, (b, p) in L.items()}))

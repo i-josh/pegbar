@@ -1,10 +1,12 @@
-"""Turns directions ("walk to", "look at", "take") into a solved pose for every frame.
+"""Turns directions ("walk to", "turn", "look at", "wave") into a solved pose for every frame.
 
-The agent writes beats; anticipation, weight, gaze, follow-through and planted feet are the engine's job."""
+The agent writes beats; anticipation, weight, footwork, gaze and follow-through are the engine's job."""
 import math
 import numpy as np
-from .geom import V, lerp, clamp, smooth, rot, norm, ik, spline, Spring, Chain
-from .timeline import Timeline, Track
+from .geom import V, lerp, clamp, smooth, rot, norm, spline, Spring, Chain
+from .space import V3, unit, proj, axes, ik3, wrap
+from .timeline import Timeline, Track, EASE
+from .hand import POSES, relaxed, solve_hand
 
 FACE = dict(open=1.0, squint=0.0, happy=0.0, brow=0.0, brow_tilt=0.0, m_open=0.0, m_smile=0.35, m_w=0.17, m_round=0.0, pupil=1.0, blush=0.35)
 EMOTE = {
@@ -16,68 +18,79 @@ EMOTE = {
     'delight':  dict(open=1.0, squint=.4, brow=.6, m_open=.85, m_smile=1.0, m_w=.24, pupil=1.12, blush=.95),
     'laugh':    dict(open=0.0, happy=1.0, squint=.5, brow=.65, m_open=1.0, m_smile=1.0, m_w=.25, blush=1.0),
     'warm':     dict(open=.94, squint=.28, brow=.3, brow_tilt=.1, m_smile=.95, m_w=.21, pupil=1.12, blush=.8),
+    'puzzled':  dict(open=1.0, squint=.15, brow=.15, brow_tilt=.5, m_smile=-.35, m_w=.10),
+    'wistful':  dict(open=.86, brow=.35, brow_tilt=.6, m_smile=.45, m_w=.13, blush=.5),
 }
-HANDS = {  # offsets from the neck, in body space: (near, far)
-    'chest': (V(36, 57), V(54, 50)), 'cheeks': (V(-4, 8), V(82, 6)), 'reach': (V(20, 74), V(104, 6)), 'wave': (V(10, 84), V(110, -4)),
-}
-BASE = dict(FACE, look=0.0, yaw=.55, pitch=0.0, roll=0.0, lean=0.0, crouch=0.0, stretch=1.0, blink=0.0,
-            hand_n=0.0, hand_f=0.0, bob=0.0, walk=0.0, lift=0.0, shake=0.0)
+BASE = dict(FACE, look=0.0, yaw=0.0, pitch=0.0, roll=0.0, lean=0.0, crouch=0.0, stretch=1.0, blink=0.0, walk=0.0, turn=0.0)
 ANK = 24.0; HEEL = V(-15, 24); TOE = V(30, 24); LEG = 69.0; ARM = 43.0
+WALK_YAW = math.radians(52); STANCE = 17.0; SIDE = {'L': 1, 'R': -1}
 
 class Feet:
-    def __init__(self, x):
-        self.sw = {'near': [], 'far': []}; self.pos = {'near': x - 20, 'far': x + 24}
-        self.first = dict(self.pos)
-    def walk(self, at, x0, to, step, T):
-        n = max(3, round((to + 24 - x0) / step) + 1); s = (to + 24 - x0) / (n - 1)
-        for i in range(n):
-            foot = 'near' if (n - 1 - i) % 2 == 0 else 'far'
-            if i == 0:
-                self.pos[foot] = x0 - s; self.pos['far' if foot == 'near' else 'near'] = x0
-                self.first = dict(self.pos)
-            t1 = at + (i + 1) * T; last = i == n - 1
-            x1 = to - 20 if last else x0 + s * (i + 1)
-            self.sw[foot].append((t1 - T + 2, t1, self.pos[foot], x1, last)); self.pos[foot] = x1
-        return at + n * T, s
+    """Footprints on the ground plane. A foot is planted at (x, z, facing) or swinging between two prints."""
+    def __init__(s, x, yaw): s.x = x; s.yaw = yaw; s.sw = {'L': [], 'R': []}; s.now = {k: s.stand(k, x, yaw) for k in 'LR'}; s.first = dict(s.now)
     @staticmethod
-    def planted(x, ang):
-        P = TOE if ang > 0 else HEEL
-        return V(x, -ANK) + P + rot(-P, ang)
-    def at(self, foot, f):
-        """-> ankle position, foot angle, planted?"""
-        x = self.first[foot]
-        for t0, t1, x0, x1, last in self.sw[foot]:
-            roll = .7 if not last else .45
+    def stand(k, x, yaw): a, _ = axes(yaw); p = a * STANCE * SIDE[k]; return np.array([x + p[0], p[2], yaw + .20 * SIDE[k]])
+    def swing(s, k, t0, t1, to, kind): s.sw[k].append((t0, t1, s.now[k], to, kind)); s.now[k] = to
+    def walk(s, at, to, step, T):
+        dr = 1 if to > s.x else -1; yaw = WALK_YAW * dr; near, far = ('R', 'L') if dr > 0 else ('L', 'R')
+        endn, endf = s.stand(near, to, yaw), s.stand(far, to, yaw); D = abs(endf[0] - s.x); n = max(3, round(D / step) + 1); st = D / (n - 1)
+        foot = lambda i: near if (n - 1 - i) % 2 == 0 else far
+        z = {near: 9.0, far: -9.0}; f0 = foot(0); f1 = far if f0 == near else near
+        if at <= 0 and not s.sw['L'] and not s.sw['R']:                             # already mid-stride as the shot opens
+            for k, off in ((f0, -st), (f1, 0)): s.now[k] = np.array([s.x + dr * off, z[k], 1.35 * dr])
+            s.first = dict(s.now)
+        for i in range(n):
+            k = foot(i); last = i >= n - 2; t1 = at + (i + 1) * T
+            tgt = (endn if k == near else endf) if last else np.array([s.x + dr * st * (i + 1), z[k], 1.35 * dr])
+            s.swing(k, t1 - T + 2, t1, tgt, 'close' if i == n - 1 else 'walk')
+        s.x = to; s.yaw = yaw; return at + n * T
+    def turn(s, at, yaw, over):
+        """Step around on the spot: the foot on the turning side opens first, the other follows."""
+        d = yaw - s.yaw; n = max(1, math.ceil(abs(d) / math.radians(75))); T = over / n; first = 'L' if d > 0 else 'R'; other = 'R' if d > 0 else 'L'
+        first, other = (other, first) if math.cos(s.yaw) < -.3 else (first, other)
+        ends = {k: (s.sw[k][-1][1] if s.sw[k] else -99) for k in 'LR'}
+        if max(ends.values()) > at - 10 and ends[first] > ends[other]: first, other = other, first      # never step twice on the same foot
+        for i in range(n):
+            y = s.yaw + d * (i + 1) / n; t = at + i * T
+            s.swing(first, t + .02 * T, t + .56 * T, s.stand(first, s.x, y), 'step'); s.swing(other, t + .48 * T, t + .99 * T, s.stand(other, s.x, y), 'step')
+        s.yaw = yaw
+    @staticmethod
+    def place(g, a):
+        """Ankle for a print g with the sole pitched a about toe (a>0) or heel."""
+        P = TOE if a > 0 else HEEL; o = V(0, -ANK) + P + rot(-P, a); sf, cf = math.sin(g[2]), math.cos(g[2]); return V3(g[0] + o[0] * sf, o[1], g[1] + o[0] * cf)
+    def at(s, k, f):
+        """-> ankle, sole pitch, facing, planted?, print"""
+        g = s.first[k]; prev = None
+        for t0, t1, A, B, kind in s.sw[k]:
+            roll = {'walk': .7, 'close': .45, 'step': .28}[kind]; pre = 4 if kind != 'step' else 1.5; c1 = -.32 if kind == 'walk' else 0.0
             if f < t0:
-                r = smooth((f - (t0 - 4)) / 4) * roll
-                a = r if f > t0 - 4 else 0.0
-                return self._land(foot, f, x0, t0, a)
+                a = smooth((f - (t0 - pre)) / pre) * roll if f > t0 - pre else 0.0
+                if a == 0 and prev and prev[4] == 'walk' and f < prev[1] + 3: a = -.32 * (1 - (f - prev[1]) / 3) ** 2
+                return s.place(g, a), a, g[2], True, g
             if f < t1:
-                u = (f - t0) / (t1 - t0); A = self.planted(x0, roll); c1 = -.32 if not last else 0.0; B = self.planted(x1, c1)
-                e = lerp(u, smooth(u), .65)
-                p = V(lerp(A[0], B[0], e), lerp(A[1], B[1], smooth(u)) - (17 if not last else 9) * math.sin(math.pi * u ** .85))
-                ang = np.interp(u, [0, .22, .7, 1], [roll, roll * 1.15, -.1 if not last else .1, c1])
-                return p, float(ang), False
-            x = x1
-        return self._land(foot, f, x, 1e9, 0.0)
-    def _land(self, foot, f, x, t0, a):
-        if a == 0.0:
-            for s0, s1, _, x1, last in self.sw[foot]:
-                if s1 <= f < s1 + 3 and not last: a = -.32 * (1 - (f - s1) / 3) ** 2
-        return self.planted(x, a), a, True
+                u = (f - t0) / (t1 - t0); p0, p1 = s.place(A, roll), s.place(B, c1); e = lerp(u, smooth(u), .85 if kind == 'walk' else 1)
+                p = lerp(p0, p1, e); p[1] = lerp(p0[1], p1[1], smooth(u)) - {'walk': 17, 'close': 9, 'step': 11}[kind] * math.sin(math.pi * u ** .85)
+                ang = float(np.interp(u, [0, .22, .7, 1], [roll, roll * 1.15, -.1 if kind == 'walk' else .1, c1])); return p, ang, lerp(A[2], B[2], smooth(u)), False, lerp(A, B, e)
+            g = B; prev = (t0, t1, A, B, kind)
+        a = -.32 * (1 - (f - prev[1]) / 3) ** 2 if prev and prev[4] == 'walk' and f < prev[1] + 3 else 0.0
+        return s.place(g, a), a, g[2], True, g
 
 def compile_shot(shot):
-    """Beats -> channels."""
-    A = shot['actor']; tl = Timeline(BASE); feet = Feet(A['x']); x = A['x']
-    pose_n, pose_f = [(0, 'chest')], [(0, 'chest')]
-    walk = None
+    """Beats -> channels, footprints and hand poses."""
+    A = shot['actor']; yaw0 = math.radians(A.get('facing', 52)); tl = Timeline(dict(BASE, turn=yaw0)); feet = Feet(A['x'], yaw0); walks = []; hands = {'L': [], 'R': []}
     for b in sorted(shot['beats'], key=lambda b: b['at']):
         f, do = b['at'], b['do']; over = b.get('over', 8); amt = b.get('amount', 1.0)
         if do == 'walk':
-            end, s = feet.walk(f, x, b['to'], b.get('step', 104), b.get('beat', 11)); walk = (f, end, b.get('beat', 11), s); x = b['to']
-            tl['walk'].key(f, 1).to(end - 9, end + 5, 0); tl['lean'].key(f, .075)
-            tl['lean'].to(end - 12, end - 2, -.05).to(end - 2, end + 5, .05).to(end + 5, end + 14, 0)      # brake, rock forward, settle
+            T = b.get('beat', 11); d = 1 if b['to'] > feet.x else -1; yaw = tl['turn'].at(f); goal = yaw + wrap(WALK_YAW * d - yaw)
+            if abs(goal - yaw) > .02: tl['turn'].to(f, f + 12, goal)
+            end = feet.walk(f, b['to'], b.get('step', 104), T); feet.yaw = goal; walks.append((f, end, T))
+            if f <= 0: tl['walk'].key(f, 1); tl['lean'].key(f, .075)
+            else: tl['walk'].to(f, f + 9, 1); tl['lean'].to(f, f + 5, -.04).to(f + 5, f + 14, .075)
+            tl['walk'].to(end - 9, end + 5, 0); tl['lean'].to(end - 12, end - 2, -.05).to(end - 2, end + 5, .05).to(end + 5, end + 14, 0)
             tl['crouch'].to(end - 3, end + 2, 9, 'out').to(end + 2, end + 13, 0)
+        elif do == 'turn':                                                                    # dip, step around, rise
+            over = b.get('over', 16); goal = math.radians(b['to']); d = goal - tl['turn'].at(f); tl['turn'].to(f + 1, f + over, goal); feet.turn(f, goal, over); k = min(1, abs(d) / 1.6)
+            tl['crouch'].to(f, f + over * .4, 9 * k).to(f + over * .55, f + over + 4, 0)
         elif do == 'look': tl['look'].to(f, f + over, b.get('weight', 1.0))
         elif do == 'emote':
             for k, v in {**FACE, **EMOTE[b['name']]}.items(): tl[k].to(f, f + over, v, b.get('ease', 'out'))
@@ -89,106 +102,94 @@ def compile_shot(shot):
             tl['crouch'].to(f, f + 4, 13 * amt).to(f + 4, f + 10, -4 * amt).to(f + 11, f + 20, 0)
             tl['lean'].to(f, f + 4, .06).to(f + 5, f + 11, -.12 * amt).to(f + 16, f + 30, -.03)
         elif do == 'hands':
-            for side, arr in (('hand_n', pose_n), ('hand_f', pose_f)):
-                if b.get('side', 'both') in ('both', 'near' if side == 'hand_n' else 'far'):
-                    d = 0 if side == 'hand_f' else 2                                          # never move both arms together
-                    if b['pose'] == 'down': tl[side].to(f + d, f + d + over, 0)
-                    else: arr.append((f + d, b['pose'], over)); tl[side].to(f + d, f + d + over, 1, 'over' if tl[side].at(f) < .5 else 'inout')
+            for i, k in enumerate({'left': 'L', 'right': 'R'}.get(b.get('side'), 'LR')): hands[k].append((f + 2 * i, b['pose'], b.get('over', 14)))   # never both arms on the same frame
+            if b['pose'] != 'down' and b['pose'] not in POSES: raise ValueError(f"unknown hand pose: {b['pose']} (have {', '.join(POSES)}, down)")
         elif do == 'giggle':
             n = b.get('count', 4); T = b.get('beat', 6)
             for i in range(n):
                 a = amt * (1 - .13 * i); g = f + i * T
-                tl['crouch'].to(g, g + T // 2, 6 * a).to(g + T // 2, g + T, -2 * a)
-                tl['stretch'].to(g, g + T // 2, 1 - .02 * a).to(g + T // 2, g + T, 1 + .012 * a)
+                tl['crouch'].to(g, g + T // 2, 6 * a).to(g + T // 2, g + T, -2 * a); tl['stretch'].to(g, g + T // 2, 1 - .02 * a).to(g + T // 2, g + T, 1 + .012 * a)
             tl['crouch'].to(f + n * T, f + n * T + 6, 0); tl['stretch'].to(f + n * T, f + n * T + 6, 1)
         elif do in BASE: tl[do].to(f, f + over, b['value'], b.get('ease', 'inout'))
         else: raise ValueError(f'unknown direction: {do}')
-    return tl, feet, walk, (pose_n, pose_f)
+    return tl, feet, walks, hands
 
-def hand_pose(arr, f, i):
-    v = HANDS[arr[0][1]][i]
-    for a in arr[1:]: v = lerp(v, HANDS[a[1]][i], smooth((f - a[0]) / a[2]))
-    return v
+class Body:
+    """Body space (out/lateral, down from the neck, forward) -> stage depth space, carrying lean, turn and drag."""
+    def __init__(s, neck, yaw, lean, tilt): s.n = neck; s.a, s.f = axes(yaw); s.l = lean; s.t = tilt; s.yaw = yaw
+    def vec(s, x, y, z):
+        c, k = math.cos(s.l), math.sin(s.l); y, z = y * c + z * k * .6, z * c - y * k; v = s.a * x + s.f * z + V3(0, y, 0); c, k = math.cos(s.t), math.sin(s.t); return V3(v[0] * c - v[1] * k, v[0] * k + v[1] * c, v[2])
+    def at(s, x, y, z): return s.n + s.vec(x, y, z)
+
+def neutral(yaw): return yaw - .36 * math.sin(yaw)                                            # faces cheat toward the audience
 
 def solve(shot):
-    fps, N = shot['fps'], shot['frames']; tl, feet, walk, hp = compile_shot(shot)
-    pr = shot['prop']; keys = np.array(pr['path'], float)
-    fly = np.stack([np.interp(np.arange(N), *_dense(keys, k)) for k in (1, 2)], 1)
-    land = pr.get('land')
-    mean = np.array([(feet.at('near', f)[0][0] + feet.at('far', f)[0][0]) / 2 for f in range(-12, N + 12)])
-    g = np.exp(-.5 * (np.arange(-9, 10) / 3.0) ** 2); g /= g.sum()
-    hipx = np.convolve(mean, g, 'same')[12:-12] - 2
-    hv = np.gradient(np.gradient(hipx)); out = []; nose = V(0, -330); S = {}
-    want = None; saccade = -99
+    fps, N = shot['fps'], shot['frames']; tl, feet, walks, hands = compile_shot(shot); from .rig_kid import nose_tip
+    keys = np.array([k if len(k) > 3 else [*k, 0] for k in shot['prop']['path']], float); fly = np.stack([np.interp(np.arange(N), *_dense(keys, k)) for k in (1, 2, 3)], 1)
+    lands = shot['prop'].get('land', []); lands = [lands] if isinstance(lands, dict) else lands
+    mean = np.array([(feet.at('L', f)[4][0] + feet.at('R', f)[4][0]) / 2 for f in range(-12, N + 12)]); g = np.exp(-.5 * (np.arange(-9, 10) / 3.0) ** 2); g /= g.sum()
+    hipx = np.convolve(mean, g, 'same')[12:-12]; hv = np.convolve(np.gradient(np.gradient(hipx)), [.25, .5, .25], 'same'); out = []; S = {}; want = None; saccade = -99; spots = dict(nose=V3(0, -330, 60), hands=V3(0, -240, 60))
     for f in range(N):
-        c = tl.at(f); t = f / fps
+        c = tl.at(f); t = f / fps; hy, cyaw = tl['turn'].at(f - 1), tl['turn'].at(f + 1); wk = c['walk']; dr = 1 if math.sin(cyaw) >= 0 else -1
         # ---- hips and legs
         bob = 0.0
-        if walk:
-            ph = ((f - walk[0]) / walk[2]) % 1; bob = 5.5 * math.cos(2 * math.pi * (ph - .16)) * c['walk']
-        hip = V(hipx[f] + 5 * c['walk'], -157 + bob + c['crouch'] + .8 * math.sin(t * 2.4))
-        legs = {}; F = {k: feet.at(k, f) for k in ('near', 'far')}
-        for k, ox in (('near', -9), ('far', 11)):
-            a = F[k][0]; dx = a[0] - (hip[0] + ox); need = a[1] - math.sqrt(max(1, (2 * LEG * .996) ** 2 - dx * dx))
-            hip[1] = max(hip[1], need)
-        for k, ox in (('near', -9), ('far', 11)):
-            h = hip + V(ox, 0); knee, ank, ov = ik(h, F[k][0], LEG, LEG, -1); legs[k] = dict(hip=h, knee=knee, ankle=ank, ang=F[k][1], planted=F[k][2], over=ov)
-        # ---- torso: keyed lean plus drag from real acceleration
-        acc = np.convolve(hv, [.25, .5, .25], 'same')[f]
-        S.setdefault('lean', Spring(0, 2.0, .45, fps)); drag = float(S['lean'].step(-acc * .028))
-        breath = math.sin(t * 2.4 + .6)
-        lean = c['lean'] + drag; up = 127 * c['stretch'] + .9 * breath
-        neck = hip + rot(V(3, -up), lean); chest = hip + rot(V(-1, -up * .55), lean * .7)
+        for a, b, T in walks:
+            if a <= f < b + 6: bob = 5.5 * math.cos(2 * math.pi * (((f - a) / T) % 1 - .16)) * wk
+        hip = V3(hipx[f] + 5 * wk * dr, -157 + bob + c['crouch'] + .8 * math.sin(t * 2.4)); la, lf = axes(hy); F = {k: feet.at(k, f) for k in 'LR'}; legs = {}
+        for k in 'LR':
+            h = hip + la * 11 * SIDE[k]; d = F[k][0] - h; hip[1] = max(hip[1], F[k][0][1] - math.sqrt(max(1, (2 * LEG * .996) ** 2 - d[0] ** 2 - d[2] ** 2)))
+        for k in 'LR':
+            h = hip + la * 11 * SIDE[k]; ank, ang, face, pl, pr = F[k]; _, ff = axes(face); knee, _, ov = ik3(h, ank, LEG, LEG, lf + ff * .8 + la * .12 * SIDE[k], soft=.07); legs[k] = dict(hip=h, knee=knee, ankle=ank, ang=ang, face=face, planted=pl, over=ov, ground=pr)
+        # ---- torso: keyed lean, drag from real acceleration
+        S.setdefault('drag', Spring(0, 2.0, .45, fps)); drag = float(S['drag'].step(-hv[f] * .028)); breath = math.sin(t * 2.4 + .6); up = 127 * c['stretch'] + .9 * breath
+        top = Body(hip, cyaw, c['lean'], drag); neck = top.at(0, -up, 3); body = Body(neck, cyaw, c['lean'], drag); tilt = c['lean'] * math.sin(cyaw) + drag
         # ---- gaze first, head after
-        L = land and (smooth((f - land['from']) / 6) * (1 - smooth((f - land['to']) / 5))) or 0.0
-        fp = lerp(fly[f], nose, L)
-        hc0 = out[-1]['head'] if out else neck + V(8, -72)
-        d = fp - hc0; ay = clamp(math.atan2(d[0], 190), -1.0, 1.0); ap = clamp(math.atan2(-d[1], 200 + abs(d[0]) * .4), -.8, .8)
-        if L > .4: ay, ap = .42, -.02
-        ty = lerp(.62, ay, c['look']); tp = lerp(0.0, ap, c['look'])
-        new = np.array([ty, tp])
+        L = {'nose': 0.0, 'hands': 0.0}
+        for l in lands: L[l.get('on', 'nose')] = max(L[l.get('on', 'nose')], smooth((f - l['from']) / 6) * (1 - smooth((f - l['to']) / 5)))
+        fp = lerp(lerp(fly[f], spots['nose'], L['nose']), spots['hands'], L['hands']); hc = out[-1]['head3'] if out else neck + V3(0, -72, 0); d = fp - hc
+        base = neutral(tl['turn'].at(f + 4)) + c['yaw']; dz = 190 + d[2] if d[2] > -150 else d[2] * .6 + 50
+        ay = base + wrap(math.atan2(d[0], dz) - base); ay = clamp(ay, base - 1.25, base + 1.25); ap = clamp(math.atan2(-d[1], 200 + abs(d[0]) * .4), -.8, .8)
+        if L['nose'] > .4: ay, ap = base - .18 * dr, -.02
+        ty = lerp(base, ay, c['look']); tp = lerp(0.0, ap, c['look']); new = np.array([ty, tp])
         if want is None or np.abs(new - want).max() > .09 or f - saccade > 9:
             if want is not None and np.abs(new - want).max() > .5: tl['blink'].to(f, f + 2, .9, 'linear').to(f + 2, f + 6, 0, 'out')
             want = new; saccade = f
-        S.setdefault('head', Spring([.62 + c['yaw'] - .55, 0], 1.7, .78, fps))
-        h = S['head'].step([ty * .86 + c['yaw'] - .55, tp * .62])
-        yaw, pitch = float(h[0]), float(h[1]) + c['pitch'] - .02 * bob / 5.5
-        gz = V(clamp((want[0] - h[0]) / .62 + .12, -1, 1), clamp(-(want[1] - h[1]) / .6, -1, 1))
-        S.setdefault('eye', gz.copy()); S['eye'] = lerp(S['eye'], gz, .72); eye = S['eye'].copy()
-        S.setdefault('roll', Spring(0, 1.8, .55, fps))
-        roll = c['roll'] + lean * .55 + float(S['roll'].step(drag * .8 + (yaw - .55) * .05))
-        head = neck + rot(V(7 + yaw * 7 - 4, -71 * lerp(1, c['stretch'], .8)), roll)
+        S.setdefault('head', Spring([base, 0], 1.75, .80, fps)); h = S['head'].step([base + (ty - base) * .88, tp * .62]); yaw = float(h[0]); pitch = float(h[1]) + c['pitch'] - .02 * bob / 5.5
+        gz = V(clamp((want[0] - h[0]) / .62 + .12 * dr * wk, -1, 1), clamp(-(want[1] - h[1]) / .6, -1, 1)); S['eye'] = lerp(S.get('eye', gz.copy()), gz, .72)
+        S.setdefault('roll', Spring(0, 1.8, .55, fps)); roll = c['roll'] + tilt * .55 + float(S['roll'].step(drag * .8 + (yaw - base) * .05)); hq = rot(V(3 + 9 * math.sin(yaw), -71 * lerp(1, c['stretch'], .8)), roll)
+        head3 = neck + V3(hq[0], hq[1], 4 * math.cos(yaw)); n2 = proj(neck); head = n2 + hq
         # ---- overlap
-        drive = head + V(yaw * 62, -pitch * 48)
-        S.setdefault('hair', Spring(drive, 2.7, .30, fps)); hair = np.clip(S['hair'].step(drive) - drive, -26, 26)
-        S.setdefault('cow', Spring(drive, 3.6, .20, fps)); cow = np.clip(S['cow'].step(drive) - drive, -30, 30)
-        S.setdefault('hem', Spring(hip, 2.5, .38, fps)); hem = np.clip(S['hem'].step(hip) - hip, -20, 20)
-        wind = V(-.55 + .5 * math.sin(t * 2.1) + .3 * math.sin(t * 5.3), .12 * math.sin(t * 3.7))
-        root = neck + rot(V(-20, 6), lean)
+        drive = head + V(math.sin(yaw) * 62, -pitch * 48)
+        S.setdefault('hair', Spring(drive, 2.7, .30, fps)); hair = np.clip(S['hair'].step(drive) - drive, -26, 26); S.setdefault('cow', Spring(drive, 3.6, .20, fps)); cow = np.clip(S['cow'].step(drive) - drive, -30, 30)
+        hp = hip[:2] + V(math.sin(hy) * 26, 0); S.setdefault('hem', Spring(hp, 2.5, .38, fps)); hem = np.clip(S['hem'].step(hp) - hp, -20, 20)
+        wind = V(-.55 + .5 * math.sin(t * 2.1) + .3 * math.sin(t * 5.3), .12 * math.sin(t * 3.7)); root = proj(body.at(-8, 5, -25)); rd = norm(V(-.75 * math.sin(cyaw), .85))
         if 'scarf' not in S:
-            S['scarf'] = Chain(root, 8, 14.5, norm(V(-.62, .85)), stiff=.05, drag=.90, grav=.9)
+            S['scarf'] = Chain(root, 8, 14.5, rd, stiff=.05, drag=.90, grav=.9)
             for _ in range(40): S['scarf'].step(root, wind)
-        scarf = S['scarf'].step(root, wind * 1.2)
-        # ---- arms
+        scarf = S['scarf'].step(root, wind * 1.2, rd)
+        # ---- arms: hanging and swinging, blended through hand poses
         arms = {}
-        for i, (k, off) in enumerate((('near', V(-24, 27)), ('far', V(31, 25)))):
-            sh = neck + rot(off, lean); leg = F[k][0][0] - hip[0]
-            S.setdefault('sw' + k, Spring(0, 3.2, .55, fps))
-            sw = float(S['sw' + k].step(clamp(leg / 60, -1.1, 1.1) * c['walk'] * .62 - drag * 1.4))
-            hang = sh + rot(V(1, 82), sw + .08) + V(7 + 5 * max(0, -sw), -9 * max(0, -sw))
-            w = c['hand_n' if i == 0 else 'hand_f']
-            tgt = neck + rot(hand_pose(hp[i], f, i), lean * .8 + (head[0] - neck[0]) * .001) + V(0, 1.2 * breath)
-            swing = 4 * clamp(w) * (1 - clamp(w))
-            H = lerp(hang, tgt, w) + V(16 * swing, 4 * swing)
-            el, hd, ov = ik(sh, H, ARM, ARM, 1)
-            arms[k] = dict(sh=sh, el=el, hand=hd, w=w)
-        p = dict(f=f, hip=hip, chest=chest, neck=neck, head=head, lean=lean, yaw=yaw, pitch=pitch, roll=roll, eye=eye, cross=L, legs=legs, arms=arms,
-                 hair=hair, cow=cow, hem=hem, scarf=scarf, breath=breath, stretch=c['stretch'], fly=fly[f], land=L, face={k: c[k] for k in FACE}, blink=tl['blink'].at(f), walk=c['walk'])
-        from .rig_kid import nose_tip
-        nose = nose_tip(p); p['nose'] = nose; out.append(p)
+        for k in 'LR':
+            sd = SIDE[k]; sh = body.at(34 * sd, 25, 0); stride = (F[k][0][0] - hip[0]) * dr; S.setdefault('sw' + k, Spring(0, 3.2, .55, fps)); sw = float(S['sw' + k].step(clamp(stride / 60, -1.1, 1.1) * wk * .62 - drag * dr * 1.4)) + .03
+            Q = relaxed((41, 25 + 81 * math.cos(sw) - 9 * max(0, -sw), -81 * math.sin(sw) + 12 * max(0, -sw))); busy = 0.0
+            for at, name, over in hands[k]:
+                u = clamp((f - at) / over)
+                if u <= 0: continue
+                T = POSES[name] if name != 'down' else relaxed((41, 106, -2)); w = EASE['inout'](u) if u < 1 else 1.0; Q = lerp(Q, T, w); bump = 4 * w * (1 - w); Q[0] += 9 * bump; Q[2] += 12 * bump; busy = lerp(busy, float(name != 'down'), w)
+            osc, aim = Q[15], Q[16]; ph = t * 2 * math.pi * 1.9
+            tgt = body.at((Q[0] + 9 * osc * math.sin(ph)) * sd, Q[1] + 1.2 * breath * busy - 3 * osc * math.cos(ph) ** 2, Q[2]); dv = body.vec((Q[3] + .55 * osc * math.sin(ph - .75)) * sd, Q[4], Q[5]); nv = body.vec(Q[6] * sd, Q[7], Q[8])
+            if aim > .01: to = unit(fp - sh); tgt = lerp(tgt, sh + to * ARM * 1.93, aim); dv = lerp(unit(dv), to, aim)
+            pole = body.vec(.55 * sd, .55 * busy + .1, -.85); el, wr, ov = ik3(sh, tgt, ARM, ARM, pole); fore = unit(wr - el); dv = lerp(unit(dv), fore, max(Q[14], .15))
+            S.setdefault('w' + k, wr.copy()); vel = wr - S['w' + k]; S['w' + k] = wr.copy(); S['d' + k] = lerp(S.get('d' + k, vel * 0), vel, .5); dv = unit(dv) - S['d' + k] * .028        # fingers trail the wrist
+            arms[k] = dict(sh=sh, el=el, wr=wr, over=max(0, ov) if aim < .01 else 0, busy=busy, hand=solve_hand(wr, dv, nv, sd, Q[9:12], Q[12], Q[13]))
+        p = dict(f=f, hip3=hip, hip=hip[:2].copy(), neck3=neck, neck=n2, head=head, head3=head3, lean=tilt, yaw=yaw, body=cyaw, hips=hy, pitch=pitch, roll=roll, eye=S['eye'].copy(), cross=L['nose'], legs=legs, arms=arms, hair=hair, cow=cow, hem=hem,
+                 scarf=scarf, breath=breath, stretch=c['stretch'], fly=fly[f], land=L, face={k: c[k] for k in FACE}, blink=tl['blink'].at(f), walk=wk)
+        nt = nose_tip(p); m = [arms[k]['hand']['m'] + arms[k]['hand']['d'] * 5 for k in 'LR']; hm = (m[0] + m[1]) / 2; hs = proj(hm); spots = dict(nose=V3(nt[0], nt[1], 95), hands=V3(hs[0], hs[1] - 15, max(20, hm[2] + 14))); p['spots'] = spots; out.append(p)
     return out
 
+def fly_at(now, pose, f):
+    """Prop position on frame f against the drawing actually shown (which may be held on twos)."""
+    p = lerp(lerp(now['fly'], pose['spots']['nose'], now['land']['nose']), pose['spots']['hands'], now['land']['hands']); return p, max(now['land'].values())
+
 def _dense(keys, k):
-    P = keys[:, [0, k]]; L = spline(P, n=24)
-    t = np.maximum.accumulate(L[:, 0]) + np.arange(len(L)) * 1e-7
-    return t, L[:, 1]
+    L = spline(keys[:, [0, k]], n=24); return np.maximum.accumulate(L[:, 0]) + np.arange(len(L)) * 1e-7, L[:, 1]

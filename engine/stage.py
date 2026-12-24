@@ -4,6 +4,7 @@ import numpy as np
 from .geom import V, lerp, spline, tube, clamp
 from .draw import *
 from . import rig_kid
+from .performance import fly_at
 
 XW, YT, YB = 1500, -900, 260            # half width and vertical extent of every painted layer, in stage units
 RES = 1.5
@@ -74,6 +75,7 @@ def build():
         q = skia.Surface(img.width(), img.height()); q.getCanvas().clear(0); q.getCanvas().drawImage(img, 0, 0, skia.SamplingOptions(), skia.Paint(ImageFilter=skia.ImageFilters.Blur(s, s))); return q.makeImageSnapshot()
     return dict(sky=(layer(sky), .05), far=(blurred(layer(far), 4), .30), mid=(blurred(layer(mid), 1.8), .58), big=(layer(big), .86), ground=(layer(ground), 1.0), fore=(blurred(layer(fore), 13), 1.45))
 
+LIN = skia.SamplingOptions(skia.FilterMode.kLinear)                              # blurred plates have no detail for cubic filtering to keep
 SMP = skia.SamplingOptions(skia.CubicResampler.Mitchell())
 class Stage:
     def __init__(s, shot, layers): s.shot = shot; s.L = layers; s.W, s.H = shot['size']; s.R = random.Random(5); s.motes = [(s.R.uniform(-900, 900), s.R.uniform(-560, 10), s.R.uniform(.5, 1.6), s.R.uniform(0, 6.28), s.R.uniform(.6, 1.35)) for _ in range(46)]
@@ -83,7 +85,7 @@ class Stage:
     def view(s, c, cam, p):
         x, y, z = cam; zz = 1.26 + (z - 1.26) * (.35 + .65 * p); c.translate(s.W / 2, s.H / 2); c.scale(zz, zz); c.translate(-x * p, -(-270 + (y + 270) * p))
     def plate(s, c, n, cam):
-        im, p = s.L[n]; c.save(); s.view(c, cam, p); c.drawImageRect(im, skia.Rect(-XW, YT, XW, YB), SMP); c.restore()
+        im, p = s.L[n]; c.save(); s.view(c, cam, p); c.drawImageRect(im, skia.Rect(-XW, YT, XW, YB), LIN if n in ('sky', 'far', 'fore') else SMP); c.restore()
     def draw(s, c, f, pose):
         cam = s.cam(f); t = f / 24; W, H = s.W, s.H
         for n in ('sky', 'far'): s.plate(c, n, cam)
@@ -93,28 +95,33 @@ class Stage:
             c.drawPath(q, skia.Paint(AntiAlias=True, BlendMode=skia.BlendMode.kScreen, MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, 14), Shader=skia.GradientShader.MakeLinear([skia.Point(0, -700), skia.Point(0, 20)], [col('#ffe2a8', a), col('#ffd9a0', a * .8), col('#ffd9a0', 0)], [0, .6, 1])))
         c.restore()
         for n in ('mid', 'big', 'ground'): s.plate(c, n, cam)
-        fly = lerp(pose['fly_now'], pose['nose'], pose['land']); fly = fly + V(1.5 * math.sin(t * 9), 2 * math.sin(t * 7.3)) * (1 - pose['land']); pulse = (.86 + .14 * math.sin(t * 5.2)) * (1 - .45 * pose['land'])
+        q3, land = fly_at(pose['now'], pose, f); fly = V(q3[0], q3[1]) + V(1.5 * math.sin(t * 9), 2 * math.sin(t * 7.3)) * (1 - land); depth = float(q3[2]); behind = depth < -10; pulse = (.86 + .14 * math.sin(t * 5.2)) * (1 - .45 * pose['now']['land']['nose'] - .58 * pose['now']['land']['hands'])
         c.save(); s.view(c, cam, 1.0)
         hx = float(pose['hip'][0]); g = clamp(1 - (-20 - fly[1]) / 620); 
         c.save(); c.translate(float(fly[0]), 24); c.scale(1, .16); glow(c, 0, 0, 330, '#ffcf6a', .42 * g * pulse, skia.BlendMode.kPlus); c.restore()
-        for k in ('near', 'far'):                                                     # contact shadows shrink as the foot lifts
-            a = pose['legs'][k]['ankle']; h = clamp((-24 - a[1]) / 30); c.drawOval(skia.Rect(float(a[0]) - 30 + 6 * h, -4, float(a[0]) + 44 - 6 * h, 8), paint('#1c2b48', .5 * (1 - .7 * h), blur=3))
+        for k in 'LR':                                                     # contact shadows shrink as the foot lifts
+            l = pose['legs'][k]; a = l['ankle']; h = clamp((-24 - a[1]) / 30); sf = math.sin(l['face']); w = 26 + 12 * abs(sf) - 6 * h; x = float(a[0]) + 8 * sf; y = float(a[2]) * .16 + 3 * math.cos(l['face']); c.drawOval(skia.Rect(x - w, y - 4, x + w, y + 9), paint('#1c2b48', .5 * (1 - .7 * h), blur=3))
         c.save(); c.translate(hx - 16, 5); c.scale(1, .13); c.drawCircle(0, 0, 92, paint('#1c2b48', .42, blur=16)); c.restore(); c.restore()
         # ---- character on its own cel, then lit as a whole
-        S = c.makeSurface(skia.ImageInfo.MakeN32Premul(W, H)) or skia.Surface(W, H); d = S.getCanvas(); d.clear(0); d.save(); s.view(d, cam, 1.0); rig_kid.draw(d, pose); d.restore(); cel = S.makeImageSnapshot()
+        zc = cam[2]; ox = int(max(0, min(W - 2, W / 2 + (hx - 225 - cam[0]) * zc))); oy = int(max(0, min(H - 2, H / 2 + (-500 - cam[1]) * zc)))      # only the area the character can occupy
+        FW, FH = W, H; W = int(max(2, min(W, FW / 2 + (hx + 225 - cam[0]) * zc) - ox)); H = int(max(2, min(H, FH / 2 + (45 - cam[1]) * zc) - oy))
+        S = skia.Surface(W, H); d = S.getCanvas(); d.clear(0); d.save(); d.translate(-ox, -oy); s.view(d, cam, 1.0); rig_kid.draw(d, pose); d.restore(); cel = S.makeImageSnapshot()
         z = cam[2]; d.save(); d.resetMatrix(); atop = skia.BlendMode.kSrcATop
         d.drawRect(skia.Rect(0, 0, W, H), paint('#4b3c86', .13, blend=atop))
-        s.view(d, cam, 1.0); d.drawRect(skia.Rect(-3000, -210, 3000, 100), skia.Paint(BlendMode=atop, Shader=skia.GradientShader.MakeLinear([skia.Point(0, -210), skia.Point(0, 0)], [col('#33306e', 0), col('#33306e', .32)]))); d.restore()
+        d.translate(-ox, -oy); s.view(d, cam, 1.0); d.drawRect(skia.Rect(-3000, -210, 3000, 100), skia.Paint(BlendMode=atop, Shader=skia.GradientShader.MakeLinear([skia.Point(0, -210), skia.Point(0, 0)], [col('#33306e', 0), col('#33306e', .32)]))); d.restore()
         def rim(color, dx, dy, blur, a):
             r = skia.Surface(W, H); q = r.getCanvas(); q.clear(0); q.drawImage(cel, 0, 0, skia.SamplingOptions(), skia.Paint(ColorFilter=skia.ColorFilters.Blend(col(color), skia.BlendMode.kSrcIn)))
             q.drawImage(cel, dx * z, dy * z, skia.SamplingOptions(), skia.Paint(BlendMode=skia.BlendMode.kDstOut, ImageFilter=skia.ImageFilters.Blur(blur, blur) if blur else None)); d.drawImage(r.makeImageSnapshot(), 0, 0, skia.SamplingOptions(), skia.Paint(Alphaf=a, BlendMode=atop))
         rim('#ffd99a', -3.4, 2.6, 1.2, .85)
         v = fly - pose['head']; dist = math.hypot(*v); near = clamp(1.25 - dist / 520)
         if near > 0: u = v / max(dist, 1) * -7; rim('#ffd36b', float(u[0]), float(u[1]), 5, .55 * near * pulse)
-        d.save(); s.view(d, cam, 1.0); d.drawCircle(float(fly[0]), float(fly[1]), 270, skia.Paint(BlendMode=atop, Shader=skia.GradientShader.MakeRadial(skia.Point(*map(float, fly)), 270, [col('#ffd873', .50 * pulse), col('#ffb84f', .20 * pulse), col('#ffb84f', 0)], [0, .4, 1]))); d.restore()
-        c.drawImage(S.makeImageSnapshot(), 0, 0)
+        d.save(); d.translate(-ox, -oy); s.view(d, cam, 1.0); d.drawCircle(float(fly[0]), float(fly[1]), 0.1 if behind else 270, skia.Paint(BlendMode=atop, Shader=skia.GradientShader.MakeRadial(skia.Point(*map(float, fly)), 270, [col('#ffd873', .50 * pulse), col('#ffb84f', .20 * pulse), col('#ffb84f', 0)], [0, .4, 1]))); d.restore()
+        def bug(): c.save(); s.view(c, cam, 1.0); k = 1 + depth / 900; c.translate(*map(float, fly)); c.scale(k, k); s.firefly(c, V(0, 0), t, pulse, land); c.restore()
+        if behind: bug()
+        c.drawImage(S.makeImageSnapshot(), ox, oy); W, H = FW, FH
         # ---- firefly
-        c.save(); s.view(c, cam, 1.0); s.firefly(c, fly, t, pulse, pose['land'])
+        if not behind: bug()
+        c.save(); s.view(c, cam, 1.0)
         for i, (x, y, r, ph, sp) in enumerate(s.motes):
             q = V(x + 26 * math.sin(t * sp * .6 + ph), y - 14 * t * sp * .5 + 16 * math.sin(t * sp + ph)); glow(c, q[0], q[1], 9 * r, '#ffe39a', .55 * max(0, math.sin(t * sp * 1.3 + ph)), skia.BlendMode.kPlus)
         c.restore(); s.plate(c, 'fore', cam); s.grade(c, f)
