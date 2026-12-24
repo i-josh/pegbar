@@ -1,0 +1,29 @@
+"""python render.py shot.json out.mp4        full shot, all cores
+   python render.py shot.json sheet.png 10,20,30   chosen frames as a contact sheet"""
+import sys, json, os, time, pickle, subprocess, tempfile, math, shutil
+from multiprocessing import get_context
+import skia
+from engine.performance import solve
+from engine.timeline import exposure
+from engine import stage
+G = {}
+def frame(f):
+    shot, P = G['shot'], G['P']; g = exposure(f, shot.get('twos', [])); p = dict(P[g]); p['fly_now'] = P[f]['fly']; p['land'] = P[f]['land']
+    s = skia.Surface(*shot['size']); G['stage'].draw(s.getCanvas(), f, p); return s.makeImageSnapshot()
+def init(shot, P, cache):
+    L = pickle.load(open(cache, 'rb')); G.update(shot=shot, P=P, stage=stage.Stage(shot, {k: (skia.Image.MakeFromEncoded(skia.Data(b)).makeRasterImage(), p) for k, (b, p) in L.items()}))
+def job(a): f, path = a; frame(f).save(path, skia.kPNG) if path.endswith('png') else frame(f).save(path, skia.kJPEG, 97); return f
+def plates():
+    import hashlib; h = hashlib.md5(b''.join(open(f'engine/{n}.py', 'rb').read() for n in ('stage', 'draw', 'geom'))).hexdigest()[:10]; os.makedirs('.cache', exist_ok=True); fn = f'.cache/plates_{h}.pkl'
+    if not os.path.exists(fn): pickle.dump({k: (bytes(im.encodeToData()), p) for k, (im, p) in stage.build().items()}, open(fn, 'wb'))
+    return fn
+if __name__ == '__main__':
+    t = time.time(); shot = json.load(open(sys.argv[1])); out = sys.argv[2]; P = solve(shot); pl = plates(); print(f'solve + sets {time.time() - t:.1f}s', flush=True); t = time.time()
+    sheet = out.endswith('png'); fr = [int(x) for x in sys.argv[3].split(',')] if len(sys.argv) > 3 else list(range(shot['frames'])); tmp = tempfile.mkdtemp(prefix='frames_', dir='.cache')
+    with get_context('spawn').Pool(min(7, len(fr)), init, (shot, P, pl)) as pool: list(pool.imap_unordered(job, [(f, f'{tmp}/{i:05d}.jpg') for i, f in enumerate(fr)]))
+    if sheet:
+        n = len(fr); cols = min(3, n); w, h = 960, 540; s = skia.Surface(cols * w, math.ceil(n / cols) * h); c = s.getCanvas()
+        for i in range(n): c.drawImageRect(skia.Image.open(f'{tmp}/{i:05d}.jpg'), skia.Rect.MakeXYWH(i % cols * w, i // cols * h, w, h), stage.SMP)
+        s.makeImageSnapshot().save(out, skia.kPNG)
+    else: subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(shot['fps']), '-i', f'{tmp}/%05d.jpg', '-c:v', 'libx264', '-crf', '15', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], check=True)
+    shutil.rmtree(tmp); print(f'{len(fr)} frames in {time.time() - t:.1f}s')
