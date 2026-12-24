@@ -28,16 +28,31 @@ Needs Python 3.12 and FFmpeg.
 | `engine/rig_kid.py` | Pip, the first character rig: turns through 360 degrees |
 | `engine/hand.py` | Jointed hand and the pose library (point, wave, cup, clasp, fists...) |
 | `engine/space.py` | Shallow 3D joints and limb IK behind the 2D drawing |
-| `engine/stage.py` | Set, lighting, multiplane camera, grade |
+| `engine/forest.py` | The forest set, painted leaf by leaf and cached |
+| `engine/stage.py` | Lighting, multiplane camera, character depth, grade |
 | `engine/draw.py`, `geom.py`, `timeline.py` | Ink and paint; curves, IK and physics; keyframes |
 | `render.py`, `critic.py`, `sheet.py` | Renderer, motion checks, pose sheets |
 
 ## Directions
 
-`walk`, `turn` (degrees: 0 faces the viewer, 90 right, 180 away), `look`, `emote`, `hands` (`pose`, optional `side`),
+`walk` (`to` an x position, or `[x, depth]` to walk toward or away from the camera), `turn` (degrees: 0 faces the viewer, 90 right, 180 away), `look`, `emote`, `hands` (`pose`, optional `side`),
 `take`, `giggle`, `blink`, or any channel by name (`lean`, `roll`, `crouch`, ...).
+
+## Two-person scenes
+
+Shots with `"kind": "talk"` are acted by two seated adults in a lounge, in a bold-ink cel style.
+`him` and `her` each take a list of beats (`emote`, `look`, `blink`, `gulp`, or any pose channel such as
+`lean`, `roll`, `reach`), and `cuts` lists the camera set-ups. Example: `shots/across_the_table.json`.
+
+| File | Job |
+|---|---|
+| `engine/cel.py` | Cornered contours, thick-thin ink, clipped cel shading |
+| `engine/duo.py` | Both character rigs |
+| `engine/talk.py` | Acting, secondary motion, cuts; `python -m engine.talk shot.json` checks motion |
+| `engine/lounge.py`, `engine/stage_lounge.py` | The set; camera, focus, light and grade |
+
+These rigs turn only a little from their drawn angle; they cannot yet stand, walk or face away.
 
 ## Status
 
-Two shots done. Known gaps: no sound or lip sync, painted detail is plain in close-up, walking is
-sideways only. The engine is still tied to one character, one set and one prop.
+Four shots, two art styles. Current focus is picture quality; voice and sound come later.

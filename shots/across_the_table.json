@@ -1,0 +1,46 @@
+{
+  "title": "Across the table", "kind": "talk",
+  "fps": 24, "frames": 516, "size": [1920, 1080], "fade": [12, 24], "seed": 11,
+  "him": [
+    {"at": 0, "do": "emote", "name": "uneasy", "over": 0},
+    {"at": 0, "do": "fid", "value": 1, "over": 0},
+    {"at": 36, "do": "look", "x": 0.35, "y": 0.95, "head": 1, "over": 12},
+    {"at": 66, "do": "shrug", "value": 0.75, "over": 14}, {"at": 84, "do": "shrug", "value": -0.25, "over": 18},
+    {"at": 84, "do": "lean", "value": 0.035, "over": 20},
+    {"at": 132, "do": "look", "x": 0.95, "y": -0.05, "head": 0.6, "over": 10}, {"at": 134, "do": "emote", "name": "dread", "over": 9},
+    {"at": 152, "do": "gulp"},
+    {"at": 170, "do": "breath", "value": 1.2, "over": 9}, {"at": 170, "do": "emote", "name": "trying", "over": 7}, {"at": 170, "do": "nod", "value": -0.05, "over": 9},
+    {"at": 186, "do": "breath", "value": 0, "over": 14}, {"at": 186, "do": "emote", "name": "dread", "over": 8},
+    {"at": 192, "do": "look", "x": 0.25, "y": 0.95, "head": 1, "over": 12}, {"at": 192, "do": "roll", "value": 0.03, "over": 14},
+    {"at": 318, "do": "fid", "value": 0, "over": 4}, {"at": 319, "do": "hand_y", "value": 12, "over": 3, "ease": "out"}, {"at": 322, "do": "hand_y", "value": 0, "over": 12},
+    {"at": 322, "do": "emote", "name": "startled", "over": 5}, {"at": 322, "do": "squash", "value": 0.03, "over": 6}, {"at": 329, "do": "squash", "value": 0, "over": 10},
+    {"at": 322, "do": "roll", "value": -0.03, "over": 8},
+    {"at": 326, "do": "look", "x": 0.75, "y": 0.8, "head": 0.8, "over": 8, "blink": false},
+    {"at": 348, "do": "look", "x": 0.95, "y": -0.05, "head": 0.5, "over": 11, "blink": true}, {"at": 350, "do": "blush", "value": 0.7, "over": 40},
+    {"at": 386, "do": "emote", "name": "softening", "over": 14}, {"at": 388, "do": "breath", "value": 1.0, "over": 12}, {"at": 402, "do": "breath", "value": 0, "over": 18}, {"at": 402, "do": "shrug", "value": -0.5, "over": 18},
+    {"at": 408, "do": "emote", "name": "relief", "over": 14}, {"at": 410, "do": "roll", "value": 0.05, "over": 18}, {"at": 410, "do": "turn", "value": 0.35, "over": 18},
+    {"at": 456, "do": "emote", "name": "happy", "over": 9}, {"at": 456, "do": "nod", "value": 0.05, "over": 8}, {"at": 466, "do": "nod", "value": 0, "over": 10}
+  ],
+  "her": [
+    {"at": 0, "do": "emote", "name": "bright", "over": 0},
+    {"at": 8, "do": "emote", "name": "chatty", "over": 6}, {"at": 10, "do": "roll", "value": -0.04, "over": 12}, {"at": 26, "do": "emote", "name": "bright", "over": 8},
+    {"at": 58, "do": "emote", "name": "noticing", "over": 7}, {"at": 60, "do": "roll", "value": 0.07, "over": 14},
+    {"at": 86, "do": "emote", "name": "concern", "over": 12}, {"at": 88, "do": "lean", "value": 0.03, "over": 20},
+    {"at": 230, "do": "look", "x": -0.8, "y": 0.9, "head": 0.7, "over": 11},
+    {"at": 254, "do": "look", "x": -1, "y": 0, "head": 0.5, "over": 11}, {"at": 258, "do": "emote", "name": "tender", "over": 14}, {"at": 260, "do": "roll", "value": -0.06, "over": 16},
+    {"at": 284, "do": "lean", "value": 0.02, "over": 8}, {"at": 292, "do": "lean", "value": 0.13, "over": 24},
+    {"at": 296, "do": "look", "x": -0.85, "y": 0.75, "head": 0.6, "over": 12, "blink": false},
+    {"at": 298, "do": "reach", "value": 1, "over": 22},
+    {"at": 334, "do": "look", "x": -1, "y": 0, "head": 0.4, "over": 12, "blink": true},
+    {"at": 452, "do": "emote", "name": "laugh", "over": 9}, {"at": 452, "do": "nod", "value": -0.05, "over": 8}, {"at": 462, "do": "nod", "value": 0.02, "over": 10}, {"at": 478, "do": "emote", "name": "tender", "over": 12}, {"at": 476, "do": "roll", "value": -0.09, "over": 16}
+  ],
+  "twos": [],
+  "cuts": [
+    {"from": 0, "cam": [[0, 1530, 1130, 3560], [118, 1530, 1110, 3180]]},
+    {"from": 118, "soft": "her", "cam": [[118, 960, 740, 1960], [216, 940, 750, 1800]]},
+    {"from": 216, "soft": "him", "cam": [[216, 1860, 930, 1760], [290, 1850, 940, 1640]]},
+    {"from": 290, "cam": [[290, 1510, 1130, 3060], [320, 1480, 1125, 2960], [376, 1460, 1115, 2880]]},
+    {"from": 376, "soft": "her", "cam": [[376, 950, 750, 1800], [440, 960, 760, 1680]]},
+    {"from": 440, "cam": [[440, 1500, 1120, 2900], [516, 1530, 1130, 3500]]}
+  ]
+}

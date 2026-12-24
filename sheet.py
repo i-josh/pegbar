@@ -16,7 +16,7 @@ def sheet(out, poses, names, z, cy, cols, w, h, follow=lambda p: p['hip'][0]):
     s.makeImageSnapshot().save(out, skia.kPNG)
 if __name__ == '__main__':
     mode, out = sys.argv[1:3]
-    if mode == 'turn': A = [0, 25, 52, 75, 90, 115, 140, 180, 220, 270, 308, 335]; sheet(out, [still(a) for a in A], [f'{a} deg' for a in A], .95, -228, 6, 330, 500)
+    if mode == 'turn': A = [0, 25, 52, 75, 90, 110, 140, 180, 220, 270, 285, 308]; sheet(out, [still(a) for a in A], [f'{a} deg' for a in A], .95, -228, 6, 330, 500)
     elif mode == 'hands': fc = float(sys.argv[3]) if len(sys.argv) > 3 else 40; N = list(POSES) + ['down']; sheet(out, [still(fc, [dict(at=0, do='hands', pose=n, over=8), dict(at=0, do='look', over=2)]) for n in N], N, 1.75, -262, 5, 480, 560)
     else:
         P = solve(json.load(open(sys.argv[3]))); F = [int(x) for x in sys.argv[4].split(',')]; z = float(sys.argv[5]) if len(sys.argv) > 5 else .8; cy = float(sys.argv[6]) if len(sys.argv) > 6 else -228; sheet(out, [P[f] for f in F], [f'frame {f}' for f in F], z, cy, min(8, len(F)), int(330 * max(1, z * .8)), int(520 * max(.9, z * .8)))

@@ -1,7 +1,9 @@
 """Shallow 3D for a 2D rig: x right, y down, z toward the viewer. Joints live here, drawings are made from their projection."""
 import math
 import numpy as np
-TILT = .16                                              # how far depth drops down the picture (camera slightly above)
+TILT = .12                                              # how far depth drops down the picture (camera slightly above)
+PERSP = 700.0                                           # distance at which size halves
+def persp(z): return 1.0 / (1.0 - z / PERSP)
 def V3(x, y, z=0.0): return np.array([x, y, z], float)
 def unit(v): n = math.sqrt(float(v @ v)); return v / n if n > 1e-9 else v * 0
 def proj(p): return np.array([p[0], p[1] + TILT * p[2]])

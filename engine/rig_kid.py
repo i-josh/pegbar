@@ -18,30 +18,40 @@ def facing(yaw):
 class Head:
     def __init__(s, p):
         s.c = p['head']; s.roll = p['roll']; s.cy, s.sy = math.cos(p['yaw']), math.sin(p['yaw']); s.cp, s.sp = math.cos(p['pitch']), math.sin(p['pitch'])
-        k = p['stretch']; s.kx, s.ky = RX * (1 + (1 - k) * .5), RY * (1 + (k - 1) * .7); s.yaw = wrap(p['yaw']); s.away = smooth((-s.cy + .10) / .45); s.prof = smooth((abs(s.sy) - .72) / .26) * (1 - s.away); s.pitch = p['pitch']
+        k = p['stretch']; s.kx, s.ky = RX * (1 + (1 - k) * .5), RY * (1 + (k - 1) * .7); s.yaw = wrap(p['yaw']); lim = math.radians(56); ab = abs(s.yaw); cheat = ab if ab < lim else lim + .23 * (1 - math.exp(-(ab - lim) / .23)); s.away = smooth((-s.cy + .10) / .45); s.prof = smooth((abs(s.sy) - .84) / .14) * (1 - s.away); s.jaw = p['face']['m_open'] if 'face' in p else 0.0;
+        e = math.copysign(lerp(cheat, ab, s.away), s.yaw); s.tc, s.ts = math.cos(e), math.sin(e)      # the eye never slides to the very edge of a cartoon profile
+        s.pitch = p['pitch']
     def turn(s, x, y, z):
-        x, z = x * s.cy + z * s.sy, -x * s.sy + z * s.cy
+        x, z = x * s.tc + z * s.ts, -x * s.ts + z * s.tc
         return x, y * s.cp - z * s.sp, y * s.sp + z * s.cp
     def flat(s, x, y): return s.c + rot(V(x * s.kx, y * s.ky), s.roll)
     def on(s, x, y, lift=1.0):
         """Point on the face surface (x right, y down, unit sphere) -> screen."""
         r = x * x + y * y; z = math.sqrt(max(0.0, 1 - r)) if r < 1 else 0.0
-        X, Y, Z = s.turn(x * lift, y * lift, z * lift); return s.flat(X, Y)
+        X, Y, Z = s.turn(x * lift, y * lift, z * lift)
+        if s.prof > 0 and y > -.6: X += (1 if s.sy > 0 else -1) * s.prof * (contour(y) - math.sqrt(max(0, 1 - y * y)) * abs(s.ts) - .012) * math.exp(-(x / .30) ** 2)      # features ride the drawn contour
+        return s.flat(X, Y)
     def depth(s, x, y): return s.turn(x, y, math.sqrt(max(0, 1 - x * x - y * y)))[2]
     def many(s, pts, lift=1.0): return [s.on(x, y, lift) for x, y in pts]
+
+# face contour seen from the side: (height, how far forward)
+PROFILE = np.array([(-.70, .74), (-.45, .885), (-.25, .92), (-.08, .905), (.02, .895), (.09, .915), (.15, .965), (.205, .995), (.26, .975), (.31, .915), (.37, .90), (.44, .905), (.50, .895), (.57, .865), (.66, .845), (.75, .815), (.84, .74), (.93, .60), (1.0, .42)])
+_PY = np.linspace(-.70, 1.0, 120); _C = spline(PROFILE, n=14); _PX = np.interp(_PY, np.maximum.accumulate(_C[:, 0]), _C[:, 1])
+def contour(y): return float(np.interp(y, _PY, _PX))
 
 def nose_tip(p): return Head(p).on(0, .20, 1.13) + V(0, -7)
 
 def skull(H):
-    t = np.linspace(0, 2 * math.pi, 72, endpoint=False); d = facing(H.yaw); out = []
+    t = np.linspace(0, 2 * math.pi, 180, endpoint=False); d = facing(H.yaw); sg = 1 if H.sy > 0 else -1; out = []
     g = lambda a, c, w: math.exp(-((a - c + math.pi) % (2 * math.pi) - math.pi) ** 2 / (2 * w * w))
     for a in t:
         r = 1.0 + .055 * (g(a, .62, .34) + g(a, math.pi - .62, .34)) - .035 * g(a, math.pi / 2, .3)
         if d > 0: r += d * (-.055 * g(a, -.10, .26) + .045 * g(a, .55, .3))
         else: r += -d * (-.055 * g(a, math.pi + .10, .26) + .045 * g(a, math.pi - .55, .3))
-        r += .062 * smooth((abs(H.sy) - .74) / .2) * smooth((H.cy + .25) / .3) * g(a, .17 if H.sy > 0 else math.pi - .17, .13)   # nose breaks the contour in profile
         y = math.sin(a) * r; j = 1 - .17 * smooth((y - .25) / .75)                    # jaw tapers to a soft chin
-        out.append(H.flat(math.cos(a) * r * j + .07 * d * smooth((y - .1) / .8), y * .98 + .02))
+        X = math.cos(a) * r * j + .07 * d * smooth((y - .1) / .8); Y = y * .98 + .02
+        if H.prof > 0 and X * sg > 0 and -.7 < Y < 1.0: X = lerp(X, sg * contour(Y) * min(1, abs(X) / max(.25, contour(Y) * .55)), H.prof)
+        out.append(H.flat(X, Y + .055 * H.jaw * smooth((Y - .35) / .5)))
     return out
 
 def hair_mass(H, h, back):
@@ -75,8 +85,8 @@ def face_opening(H, h):
 
 def eye(c, H, side, p):
     F = p['face']; cx, cy = .36 * side, .10; w, h = .165, .225
-    if H.depth(cx, cy) < .12: return
-    op_ = F['open'] * (1 - p['blink']); happy = F['happy']; o = max(0, op_)
+    if H.depth(cx, cy) < .20 + .25 * H.prof: return
+    op_ = F['open'] * (1 - p['blink']) * (1 - .20 * max(0, p['eye'][1]) + .07 * max(0, -p['eye'][1])); happy = F['happy']; o = max(0, op_)
     xs = np.linspace(-1, 1, 17); prof = np.sqrt(np.maximum(0, 1 - np.abs(xs) ** 2.5))
     k = clamp(o / .25); hh = h * o
     shut = cy + .05 + lerp(.055, -.085, happy) * (1 - xs ** 2)
@@ -105,26 +115,30 @@ def eye(c, H, side, p):
     if not closed and o > .5: ink(c, H.many([(cx + x * w * .8, cy - hh * math.sqrt(1 - abs(x) ** 2.5 * .7) - .055) for x in np.linspace(-.8, .8, 9)]), 1.6, C['skin_ln'], .5, dense=True)
 
 def brow(c, H, side, p):
-    F = p['face']; y = -.225 - .10 * F['brow'] + .05 * p['blink']
-    if H.depth(.36 * side, y) < .1: return
-    pts = [(.20 * side, y + .02 - .10 * F['brow_tilt']), (.34 * side, y - .055), (.52 * side, y + .015 + .04 * F['brow_tilt'])]
-    ink(c, H.many(pts, 1.03), 7.5, C['hair_sh'], taper=(.25, .6), minw=.35)
+    F = p['face']; y = -.225 - .10 * (F['brow'] + F['brow_asym'] * side) + .05 * p['blink']
+    if H.depth(.36 * side, y) < .1 + .30 * H.prof or H.away > .45: return
+    pts = [(.21 * side, y - .015 - .10 * F['brow_tilt']), (.35 * side, y - .06), (.53 * side, y + .025 + .04 * F['brow_tilt'])]
+    ink(c, H.many(pts, 1.03), 6.6, C['hair_sh'], taper=(.45, .6), minw=.35)
 
 def mouth(c, H, F):
     if H.depth(0, .5) < -.02: return
-    w, s, o, r = F['m_w'], F['m_smile'], F['m_open'], F['m_round']; y0 = .50; x0 = .0
-    xs = np.linspace(-1, 1, 21); cor = y0 - .055 * s; b = 1 - np.abs(xs) ** 2.2
+    w, s, o, r = F['m_w'] * (1 + .55 * H.prof), F['m_smile'], F['m_open'], F['m_round']; y0 = .50; x0 = .0
+    xs = np.linspace(-1, 1, 21); cor = y0 - .055 * s - .05 * H.prof - .035 * F['m_skew'] * xs; b = 1 - np.abs(xs) ** 2.2
     top = cor + (.075 * s - .085 * r * o) * b; bot = cor + (.075 * s + (.27 - .10 * r) * o) * np.sqrt(np.maximum(0, 1 - np.abs(xs) ** 2.4)) if o > .02 else top
     X = x0 + xs * w; T = H.many(zip(X, top)); B = H.many(zip(X, bot))
     if o > .04:
         P = poly(T + B[::-1]); c.drawPath(P, paint('#6e1f36')); c.save(); c.clipPath(P, True)
-        ty = cor + .075 * s + .27 * o
+        ty = float(np.mean(cor)) + .075 * s + .27 * o
         c.drawPath(poly([H.on(x0 + math.cos(a) * w * .62, ty + .02 + math.sin(a) * .095) for a in np.linspace(0, 6.283, 24)]), paint('#e8756f'))
-        if r < .5: c.drawPath(poly(T + [q + V(0, 6.5) for q in T[::-1]]), paint('#fff6ea'))
+        if r < .5:
+            c.drawPath(poly(T + [q + V(0, 6.5 + 2 * o) for q in T[::-1]]), paint('#fff6ea'))
+        c.drawPath(poly([q + V(0, -30) for q in T] + [q + V(0, 3.2) for q in T[::-1]]), paint('#3d0f27', .35))
         c.restore(); outline(c, T + B[::-1], 2.6, C['skin_ln'])
     else: ink(c, T, 3.6, C['skin_ln'], dense=True, taper=(.3, .3), minw=.3)
+    lp = [(x0 + k * w * .42, float(np.max(bot)) + .055 + .012 * (1 - k * k)) for k in np.linspace(-1, 1, 7)]
+    if H.prof < .6: ink(c, H.many(lp), 2.0, C['skin_sh'], .75, taper=(.5, .5))
     if s > .5:
-        for sd in (-1, 1): ink(c, H.many([(x0 + sd * (w + .012), cor - .03), (x0 + sd * (w + .035), cor + .005), (x0 + sd * (w + .02), cor + .035)]), 2.4, C['skin_ln'], .8)
+        for sd, cr in ((-1, float(cor[0])), (1, float(cor[-1]))): ink(c, H.many([(x0 + sd * (w + .012), cr - .03), (x0 + sd * (w + .035), cr + .005), (x0 + sd * (w + .02), cr + .035)]), 2.4, C['skin_ln'], .8)
 
 def head(c, p):
     H = Head(p); F = p['face']; h = p['hair']
@@ -143,8 +157,9 @@ def head(c, p):
     mouth(c, H, F); c.restore()
     seen = H.depth(0, .2) > .06
     n = [H.on(-.045, .235, 1.06), H.on(.0, .20, 1.14), H.on(.05, .245, 1.08)] if abs(H.yaw) < .22 else [H.on(0, .13, 1.06), H.on(.0, .20, 1.17), H.on(-.01 * np.sign(H.yaw), .265, 1.05)]
-    if seen: c.drawCircle(*map(float, H.on(0, .22, 1.08)), 8, paint('#ee7a64', .45 * (1 - H.prof), blur=4))
-    if seen and abs(H.sy) < .86: ink(c, n, 3.0, C['skin_ln'], .9)
+    if seen and H.prof < .3 and H.away < .1: c.drawCircle(*map(float, H.on(0, .22, 1.08)), 8, paint('#ee7a64', .45 * (1 - H.prof), blur=4))
+    if H.prof > .5: ink(c, [H.on(-.17 , .215), H.on(-.13, .245), H.on(-.07, .25)], 2.4, C['skin_ln'], .75 * smooth((H.prof - .5) / .4), taper=(.5, .3))      # nostril
+    if seen and H.prof < .5: ink(c, n, 3.0, C['skin_ln'], .9)
     # front hair = bob silhouette minus the face opening
     M = hair_mass(H, h, False); O = poly(op_pts); HM = op(poly(M), O, '-')
     c.drawPath(HM, paint(C['hair'])); c.save(); c.clipPath(HM, True)
@@ -215,7 +230,7 @@ class Coat:
         return c, (rx + (s.br if i == 2 else 0)) * s.wd, rz * s.wd, yaw
     def at(s, u, phi):
         i = min(4, int(u)); t = u - i; a, b = s.ring(i), s.ring(i + 1); c, rx, rz, yaw = (lerp(a[j], b[j], t) for j in range(4)); X, Z = rx * math.sin(phi), rz * math.cos(phi)
-        d = -X * math.sin(yaw) + Z * math.cos(yaw); return c + rot(V(X * math.cos(yaw) + Z * math.sin(yaw), .16 * d), s.p['lean'] * (1 - u / 5)), d
+        d = -X * math.sin(yaw) + Z * math.cos(yaw); return c + rot(V(X * math.cos(yaw) + Z * math.sin(yaw), TILT * d), s.p['lean'] * (1 - u / 5)), d
     def edge(s, i, sg): c, rx, rz, yaw = s.ring(i); return c + rot(V(sg * math.hypot(rx * math.cos(yaw), rz * math.sin(yaw)), 0), s.p['lean'] * (1 - i / 5))
     def hem(s, n=15):
         c, rx, rz, yaw = s.ring(5); w = math.hypot(rx * math.cos(yaw), rz * math.sin(yaw)); return [c + V(-w * math.cos(t), 12.5 * math.sin(t)) for t in np.linspace(0, math.pi, n)]
