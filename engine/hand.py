@@ -4,6 +4,7 @@ import numpy as np
 from .space import V3, unit, proj, spin
 from .geom import lerp, clamp, tube, V
 from .draw import *
+from .solid import merge, minus
 
 # position in body space: out from the midline, down from the neck, forward. dir / palm: out, down, forward.
 def P(pos, dir, palm, curl, spread=.12, thumb=.4, follow=0.0, osc=0.0, aim=0.0):
@@ -58,10 +59,8 @@ def draw_hand(c, H, C, lw=2.5):
         L2 = [L[0]] + [q for a, q in zip(L, L[1:]) if math.hypot(*(q - a)) > .8]
         def body(g):
             if len(L2) < 2: return poly(L[0] + CIR * (r0 + g))
-            path = poly(tube(L2, [r0 + g, (r0 + r1) / 2 + g, r1 + g], n=5))
-            for q, r in ((L2[0], r0), (L2[-1], r1)): path = op(path, poly(q + CIR * (r + g)), '+')
-            return path
-        c.drawPath(body(lw), paint(ln)); B = body(0); c.drawPath(B, paint(skin)); c.save(); c.clipPath(B, True); S = skia.Path(B); S.offset(-2.6, -3.0); c.drawPath(op(B, S, '-'), paint(sh, .62)); c.restore()
+            return merge(poly(tube(L2, [r0 + g, (r0 + r1) / 2 + g, r1 + g], n=5)), *[poly(q + CIR * (r + g)) for q, r in ((L2[0], r0), (L2[-1], r1))])
+        c.drawPath(body(lw), paint(ln)); B = body(0); c.drawPath(B, paint(skin)); c.save(); c.clipPath(B, True); S = skia.Path(B); S.offset(-2.6, -3.0); minus(c, B, S, paint(sh, .62)); c.restore()
         return L
     items = [(float(np.mean(J[1:, 2])), 'f', J) for J in H['fingers']] + [(float(np.mean(H['thumb'][1:, 2])), 't', H['thumb'])]
     pz = float(np.mean(H['palm'][:, 2])); behind = [i for i in items if i[0] < pz - 1.5]; front = [i for i in items if i[0] >= pz - 1.5]
@@ -70,7 +69,7 @@ def draw_hand(c, H, C, lw=2.5):
         return L
     for i in sorted(behind, key=lambda i: i[0]): fing(i)
     B = poly(balls(palm, 4.2 * k)); c.drawPath(poly(balls(palm, 4.2 * k + lw)), paint(ln)); c.drawPath(B, paint(skin))
-    c.save(); c.clipPath(B, True); S = skia.Path(B); S.offset(-4, -4); c.drawPath(op(B, S, '-'), paint(sh, .6, blur=.6)); c.restore()
+    c.save(); c.clipPath(B, True); S = skia.Path(B); S.offset(-4, -4); minus(c, B, S, paint(sh, .6, blur=.6)); c.restore()
     for i in behind:                                                                # open the seam where an extended finger meets the palm
         J = i[2]; a = proj(J[0]); b = proj(J[1])
         if math.hypot(*(b - a)) > 3.5: c.drawPath(balls_path([lerp(a, b, -.35), lerp(a, b, .30)], 4.1 * k), paint(skin))

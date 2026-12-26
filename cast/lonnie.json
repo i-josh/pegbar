@@ -1,0 +1,172 @@
+{
+ "name": "Lonnie",
+ "height": 1.0,
+ "head": {
+  "face": "long",
+  "jaw": 1.26,
+  "skin": "#f0bb8e",
+  "skin_shadow": "#d18f68",
+  "ear": 1.05,
+  "cheek": 0,
+  "hair": {
+   "line": "high",
+   "color": "#d9a441",
+   "light": "#f6d27c",
+   "thick": 0.07,
+   "top": 0.15,
+   "part": [
+    70,
+    110,
+    150,
+    -70,
+    -110,
+    -150
+   ],
+   "long": {
+    "from": 96,
+    "to": 1.22,
+    "flare": 0.1,
+    "wave": 0.05,
+    "n": 11
+   },
+   "locks": [
+    {
+     "a": 6,
+     "y": -0.93,
+     "to": [
+      -0.16,
+      -0.24,
+      0.02
+     ],
+     "bend": [
+      0.1,
+      -0.08,
+      0
+     ],
+     "w": 0.24,
+     "loose": 0.8,
+     "open": 0.5
+    },
+    {
+     "a": 60,
+     "y": -0.9,
+     "to": [
+      0.06,
+      -0.2,
+      0
+     ],
+     "bend": [
+      0.08,
+      -0.06,
+      0
+     ],
+     "w": 0.2,
+     "loose": 0.8,
+     "open": 0.5
+    }
+   ]
+  },
+  "eyes": {
+   "style": "dot",
+   "size": 1.0,
+   "gap": 0.285,
+   "y": -0.12,
+   "bag": 1
+  },
+  "brows": {
+   "w": 1.25,
+   "arch": 1.0,
+   "color": "#8a5a1c"
+  },
+  "nose": {
+   "style": "ball",
+   "size": 1.12,
+   "y": 0.2
+  },
+  "mouth": {
+   "width": 1.12,
+   "y": 0.6,
+   "teeth": 0.12
+  },
+  "beard": {
+   "line": [
+    [
+     0,
+     0.3
+    ],
+    [
+     28,
+     0.34
+    ],
+    [
+     52,
+     0.44
+    ],
+    [
+     72,
+     0.3
+    ],
+    [
+     84,
+     0.1
+    ],
+    [
+     100,
+     0.2
+    ],
+    [
+     180,
+     0.6
+    ]
+   ],
+   "color": "#b98a62",
+   "a": 0.55
+  },
+  "moustache": {
+   "style": "horseshoe",
+   "color": "#c98d2f",
+   "w": 0.92
+  }
+ },
+ "body": {
+  "legs": 3.45,
+  "torso": 2.75,
+  "shoulders": 1.0,
+  "waist": 1.28,
+  "hips": 1.06,
+  "belly": 0.42,
+  "arms": 1.02,
+  "armw": 1.36,
+  "slim": 1.12,
+  "neck": 0.22,
+  "neckw": 1.75,
+  "hand": 1.16
+ },
+ "top": {
+  "type": "flannel",
+  "color": "#2f7f86",
+  "plaid": [
+   "#dff0df",
+   "#1b4f5c"
+  ],
+  "sleeve": 0.52,
+  "cuff": "#256a72",
+  "hem": 0.42,
+  "flare": 0.12,
+  "inner": "#f3efe4",
+  "gap": 0.3,
+  "button": "#f3efe4"
+ },
+ "bottom": {
+  "type": "trousers",
+  "color": "#6f93cf",
+  "length": 1,
+  "flare": 0.05,
+  "ragged": 1
+ },
+ "shoes": {
+  "type": "sneaker",
+  "color": "#e0a02c",
+  "sole": "#fbf7ee"
+ }
+}

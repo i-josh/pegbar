@@ -3,10 +3,11 @@ import math, random
 import numpy as np
 from .geom import Spring, clamp
 from . import duo
-EASE = dict(inout=lambda t: t * t * (3 - 2 * t), out=lambda t: 1 - (1 - t) ** 3, back=lambda t: 1 + 2.3 * (t - 1) ** 3 + 1.3 * (t - 1) ** 2, linear=lambda t: t)
+EASE = dict(**{'in': lambda t: t * t}, inout=lambda t: t * t * (3 - 2 * t), out=lambda t: 1 - (1 - t) ** 3, back=lambda t: 1 + 2.3 * (t - 1) ** 3 + 1.3 * (t - 1) ** 2, linear=lambda t: t)
 EMOTE = dict(                                                                          # eyes lead, brows follow, the mouth arrives last
     uneasy=dict(low=.10, lid=.06, brow=.25, sad=.55, smile=-.55, open=0, press=0), dread=dict(low=.15, lid=.12, brow=.3, sad=1, smile=-.8, open=0, press=.6), trying=dict(lid=-.1, low=0, brow=.6, sad=.8, smile=-.2, open=.42, press=0), startled=dict(lid=-.75, low=0, brow=1.05, sad=.15, smile=-.05, open=.42, press=0),
     softening=dict(lid=.10, low=.2, brow=.45, sad=.6, smile=.35, open=0, press=0), relief=dict(lid=.10, low=.60, brow=.40, sad=.35, smile=1.5, open=0, press=0), happy=dict(lid=.10, low=.65, brow=.4, sad=.1, smile=1.7, open=.46, press=0),
+    smug=dict(lid=.26, low=.30, brow=.30, sad=0, anger=0, smile=1.3, open=0), grin=dict(lid=0, low=.10, brow=.55, sad=0, anger=0, smile=1.5, open=.62), deadpan=dict(lid=.14, low=0, brow=-.1, sad=0, anger=0, smile=-.12, open=0), crack=dict(lid=.02, low=.55, brow=.30, sad=.25, anger=0, smile=1.4, open=.16), wince=dict(lid=.95, low=.6, brow=-.5, sad=0, anger=.7, smile=-.9, open=.12, wide=.5),
     bright=dict(lid=0, low=0, brow=.1, sad=0, smile=1, open=.34), chatty=dict(lid=-.05, low=.1, brow=.4, sad=0, smile=.9, open=.55), concern=dict(lid=.05, low=.12, brow=.30, sad=.95, smile=-.15, open=.02), noticing=dict(lid=-.2, low=0, brow=.5, sad=.5, smile=.1, open=.12), tender=dict(lid=.20, low=.42, brow=.25, sad=.55, smile=.9, open=.04), laugh=dict(lid=.10, low=.95, brow=.4, sad=.1, smile=1.2, open=.62))
 LAG = dict(lid=0, low=1, brow=2, sad=2, anger=2, smile=4, open=4, press=3)
 def solve(shot):

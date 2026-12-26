@@ -1,0 +1,141 @@
+{
+ "name": "Dot",
+ "height": 0.8,
+ "head": {
+  "face": "oval",
+  "jaw": 1.05,
+  "skin": "#f0bb8e",
+  "skin_shadow": "#d18f68",
+  "ear": 0.9,
+  "cheek": 0,
+  "hair": {
+   "line": "soft",
+   "color": "#2c2440",
+   "light": "#5d4c86",
+   "thick": 0.13,
+   "top": 0.1,
+   "part": [
+    -60,
+    -20,
+    30,
+    80,
+    130,
+    -120
+   ],
+   "long": {
+    "from": 74,
+    "to": 0.8,
+    "flare": 0.1,
+    "wave": 0.02,
+    "n": 6
+   },
+   "locks": [
+    {
+     "a": -34,
+     "y": -0.7,
+     "to": [
+      -0.04,
+      0.44,
+      0.12
+     ],
+     "bend": [
+      -0.05,
+      0,
+      0.08
+     ],
+     "w": 0.52,
+     "loose": 0.4,
+     "open": 0.3
+    },
+    {
+     "a": -4,
+     "y": -0.74,
+     "to": [
+      -0.02,
+      0.46,
+      0.14
+     ],
+     "bend": [
+      0,
+      0,
+      0.08
+     ],
+     "w": 0.52,
+     "loose": 0.4,
+     "open": 0.3
+    },
+    {
+     "a": 28,
+     "y": -0.7,
+     "to": [
+      0.06,
+      0.44,
+      0.12
+     ],
+     "bend": [
+      0.05,
+      0,
+      0.08
+     ],
+     "w": 0.5,
+     "loose": 0.4,
+     "open": 0.3
+    }
+   ]
+  },
+  "eyes": {
+   "style": "dot",
+   "size": 1.04,
+   "gap": 0.285,
+   "y": -0.02,
+   "heavy": 0.3,
+   "lash": 1
+  },
+  "brows": {
+   "w": 0.9,
+   "arch": 0.3,
+   "color": "#2c2440",
+   "y": -0.18
+  },
+  "nose": {
+   "style": "ball",
+   "size": 0.8,
+   "y": 0.26
+  },
+  "mouth": {
+   "width": 0.72,
+   "y": 0.62,
+   "teeth": 0.09
+  }
+ },
+ "body": {
+  "legs": 3.0,
+  "torso": 2.25,
+  "shoulders": 0.86,
+  "waist": 0.98,
+  "hips": 0.95,
+  "arms": 0.9,
+  "slim": 0.92,
+  "armw": 1.05,
+  "neck": 0.26,
+  "neckw": 1.1,
+  "hand": 1.02
+ },
+ "top": {
+  "type": "hoodie",
+  "color": "#8a5fb0",
+  "sleeve": 1,
+  "hem": 0.22
+ },
+ "bottom": {
+  "type": "shorts",
+  "color": "#3b3a55",
+  "length": 0.34
+ },
+ "shoes": {
+  "type": "sneaker",
+  "color": "#d8483f",
+  "sole": "#fbf7ee",
+  "tall": 1
+ }
+}

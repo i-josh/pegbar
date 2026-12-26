@@ -1,0 +1,43 @@
+# A housefly in the same pen and wash, drawn large and used small.
+size 200 200
+ink 1b1614 5
+nib .4 .8 .8
+wash .6
+color ink 1b1614
+color body 4b4a52
+color bodyD 2f2d36
+color eye a5382f
+color wing dfe6e6
+color shine f4f1ea
+ground 100 142
+faces right
+bone body - 100,142 100,60
+bone wingN body 92,84 50,40
+bone wingF body 106,84 90,30
+
+part legs - body ink=0
+  line 4 taper=.1 : 84,112 74,124 78,142
+  line 4 taper=.1 : 102,114 98,128 104,142
+  line 4 taper=.1 : 118,110 126,122 130,142
+part wingB wing wingF ink=3.5 if=wing:rest
+  shape : 106,84! 90,60 60,50 34,58 30,72 60,86
+part wingBu wing wingF ink=3 if=wing:up
+  shape : 108,84! 128,50 126,14 108,4 94,20 96,56
+part wingBd wing wingF ink=3 if=wing:down
+  shape : 108,84! 130,96 140,124 126,138 108,124
+part body body body
+  shape : 52,98! 60,80 84,72 108,72 124,84 124,102 108,116 80,118 60,110
+  shade bodyD : 52,98 70,104 100,104 124,92 124,104 108,118 78,120 58,112
+  line 3 : 80,74 74,94 80,116
+  line 3 : 66,79 62,96 67,112
+part head eye body
+  shape : 116,84! 124,68 142,66 154,78 154,96 142,108 124,104
+  shade shine : 134,74 144,74 148,82 138,84
+  line 3 taper=.1 : 146,104 150,114 146,120
+part wingA wing wingN ink=3.5 if=wing:rest
+  shape : 98,80! 80,62 46,62 20,78 22,92 56,94
+part wingAu wing wingN ink=3 if=wing:up
+  shape : 98,82! 92,42 74,12 52,8 50,30 70,62
+part wingAd wing wingN ink=3 if=wing:down
+  shape : 98,86! 84,104 62,134 78,146 100,126
+rest @wing=rest

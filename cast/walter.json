@@ -1,0 +1,71 @@
+{
+ "name": "Walter",
+ "height": 0.92,
+ "head": {
+  "face": "round",
+  "skin": "#dba585",
+  "ear": 1.15,
+  "hair": {
+   "line": "bald",
+   "color": "#d8d2cb",
+   "light": "#ffffff",
+   "thick": 0.09,
+   "top": 0.0,
+   "part": []
+  },
+  "eyes": {
+   "size": 0.86,
+   "color": "#34546a",
+   "glow": "#7fa9b8"
+  },
+  "brows": {
+   "w": 1.7,
+   "color": "#e8e2da"
+  },
+  "nose": {
+   "size": 1.35,
+   "len": 1.12
+  },
+  "mouth": {
+   "width": 0.9,
+   "y": 0.66
+  },
+  "glasses": {
+   "shape": "round",
+   "color": "#4a3024"
+  },
+  "rosy": 0.16,
+  "moustache": {
+   "color": "#efeae3",
+   "w": 1.05
+  }
+ },
+ "body": {
+  "legs": 2.95,
+  "torso": 2.55,
+  "shoulders": 1.02,
+  "waist": 1.18,
+  "hips": 1.0,
+  "belly": 0.34,
+  "arms": 0.98
+ },
+ "top": {
+  "type": "jacket",
+  "color": "#5f7a55",
+  "sleeve": 1,
+  "hem": 0.3,
+  "inner": "#f0e4cc",
+  "gap": 0.42,
+  "button": "#c9a15a",
+  "tie": "#a8483a"
+ },
+ "bottom": {
+  "type": "trousers",
+  "color": "#6b5142",
+  "length": 1
+ },
+ "shoes": {
+  "color": "#4a2a22",
+  "sole": "#2a1714"
+ }
+}

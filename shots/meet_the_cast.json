@@ -1,0 +1,815 @@
+{
+ "title": "Meet the cast",
+ "kind": "cast",
+ "fps": 24,
+ "frames": 580,
+ "size": [
+  1920,
+  1080
+ ],
+ "fade": [
+  10,
+  26
+ ],
+ "seed": 4,
+ "actors": {
+  "junie": {
+   "char": "junie",
+   "x": -20,
+   "z": 0.6,
+   "yaw": 90,
+   "beats": [
+    {
+     "at": 0,
+     "do": "emote",
+     "name": "bright",
+     "over": 0
+    },
+    {
+     "at": 0,
+     "do": "walk",
+     "to": [
+      -1.6,
+      0.6
+     ],
+     "step": 1.0,
+     "beat": 6
+    },
+    {
+     "at": 124,
+     "do": "turn",
+     "to": 0,
+     "over": 14
+    },
+    {
+     "at": 120,
+     "do": "look",
+     "to": 0,
+     "pitch": 0
+    },
+    {
+     "at": 140,
+     "do": "arms",
+     "pose": "wave",
+     "side": "right",
+     "over": 10
+    },
+    {
+     "at": 140,
+     "do": "emote",
+     "name": "chatty",
+     "over": 8
+    },
+    {
+     "at": 178,
+     "do": "arms",
+     "pose": "down",
+     "side": "right",
+     "over": 12
+    },
+    {
+     "at": 186,
+     "do": "turn",
+     "by": -360,
+     "over": 52
+    },
+    {
+     "at": 244,
+     "do": "hop",
+     "height": 0.8
+    },
+    {
+     "at": 244,
+     "do": "arms",
+     "pose": "cheer",
+     "over": 7
+    },
+    {
+     "at": 262,
+     "do": "arms",
+     "pose": "down",
+     "over": 12
+    },
+    {
+     "at": 276,
+     "do": "turn",
+     "to": -62,
+     "over": 16
+    },
+    {
+     "at": 272,
+     "do": "look",
+     "who": "walter"
+    },
+    {
+     "at": 284,
+     "do": "emote",
+     "name": "chatty",
+     "over": 8
+    },
+    {
+     "at": 288,
+     "do": "arms",
+     "pose": "point",
+     "side": "right",
+     "over": 11
+    },
+    {
+     "at": 312,
+     "do": "arms",
+     "pose": "down",
+     "side": "right",
+     "over": 11
+    },
+    {
+     "at": 318,
+     "do": "emote",
+     "name": "happy",
+     "over": 8
+    },
+    {
+     "at": 330,
+     "do": "hop",
+     "height": 0.5
+    },
+    {
+     "at": 362,
+     "do": "look",
+     "to": 0,
+     "pitch": 0
+    },
+    {
+     "at": 360,
+     "do": "turn",
+     "to": 20,
+     "over": 20
+    },
+    {
+     "at": 364,
+     "do": "emote",
+     "name": "bright",
+     "over": 8
+    },
+    {
+     "at": 436,
+     "do": "emote",
+     "name": "noticing",
+     "over": 6
+    },
+    {
+     "at": 436,
+     "do": "look",
+     "who": "noor"
+    },
+    {
+     "at": 452,
+     "do": "look",
+     "to": 0,
+     "pitch": 0
+    },
+    {
+     "at": 458,
+     "do": "arms",
+     "pose": "wave",
+     "side": "left",
+     "over": 9
+    },
+    {
+     "at": 456,
+     "do": "emote",
+     "name": "happy",
+     "over": 8
+    },
+    {
+     "at": 480,
+     "do": "arms",
+     "pose": "down",
+     "side": "left",
+     "over": 14
+    },
+    {
+     "at": 492,
+     "do": "walk",
+     "to": [
+      -0.6,
+      -17
+     ],
+     "step": 0.98,
+     "beat": 6
+    },
+    {
+     "at": 490,
+     "do": "look",
+     "ahead": 1
+    }
+   ]
+  },
+  "walter": {
+   "char": "walter",
+   "x": -25,
+   "z": 0,
+   "yaw": 90,
+   "beats": [
+    {
+     "at": 0,
+     "do": "emote",
+     "name": "tender",
+     "over": 0
+    },
+    {
+     "at": 0,
+     "do": "walk",
+     "to": [
+      -5.6,
+      0
+     ],
+     "step": 1.5,
+     "beat": 10
+    },
+    {
+     "at": 136,
+     "do": "turn",
+     "to": 0,
+     "over": 18
+    },
+    {
+     "at": 132,
+     "do": "look",
+     "to": 0,
+     "pitch": 0
+    },
+    {
+     "at": 152,
+     "do": "arms",
+     "pose": "heart",
+     "side": "right",
+     "over": 14
+    },
+    {
+     "at": 154,
+     "do": "pitch",
+     "value": 0.5,
+     "over": 10
+    },
+    {
+     "at": 168,
+     "do": "pitch",
+     "value": 0,
+     "over": 12
+    },
+    {
+     "at": 184,
+     "do": "arms",
+     "pose": "down",
+     "side": "right",
+     "over": 14
+    },
+    {
+     "at": 192,
+     "do": "turn",
+     "by": 360,
+     "over": 56
+    },
+    {
+     "at": 278,
+     "do": "turn",
+     "to": 58,
+     "over": 16
+    },
+    {
+     "at": 274,
+     "do": "look",
+     "who": "junie"
+    },
+    {
+     "at": 280,
+     "do": "emote",
+     "name": "noticing",
+     "over": 8
+    },
+    {
+     "at": 306,
+     "do": "emote",
+     "name": "laugh",
+     "over": 9
+    },
+    {
+     "at": 306,
+     "do": "lean",
+     "value": -0.08,
+     "over": 10
+    },
+    {
+     "at": 330,
+     "do": "lean",
+     "value": 0,
+     "over": 14
+    },
+    {
+     "at": 308,
+     "do": "arms",
+     "pose": "open",
+     "side": "left",
+     "over": 12
+    },
+    {
+     "at": 336,
+     "do": "arms",
+     "pose": "down",
+     "side": "left",
+     "over": 14
+    },
+    {
+     "at": 364,
+     "do": "look",
+     "to": 0,
+     "pitch": 0
+    },
+    {
+     "at": 364,
+     "do": "turn",
+     "to": 0,
+     "over": 14
+    },
+    {
+     "at": 368,
+     "do": "emote",
+     "name": "tender",
+     "over": 12
+    },
+    {
+     "at": 404,
+     "do": "walk",
+     "to": [
+      -4.4,
+      -17
+     ],
+     "step": 1.5,
+     "beat": 10
+    },
+    {
+     "at": 402,
+     "do": "look",
+     "ahead": 1
+    }
+   ]
+  },
+  "dele": {
+   "char": "dele",
+   "x": -15,
+   "z": 0,
+   "yaw": 90,
+   "beats": [
+    {
+     "at": 0,
+     "do": "emote",
+     "name": "bright",
+     "over": 0
+    },
+    {
+     "at": 0,
+     "do": "walk",
+     "to": [
+      2.4,
+      0
+     ],
+     "step": 1.95,
+     "beat": 11
+    },
+    {
+     "at": 104,
+     "do": "turn",
+     "to": 0,
+     "over": 16
+    },
+    {
+     "at": 100,
+     "do": "look",
+     "to": 0,
+     "pitch": 0
+    },
+    {
+     "at": 122,
+     "do": "arms",
+     "pose": "hips",
+     "over": 13
+    },
+    {
+     "at": 128,
+     "do": "emote",
+     "name": "happy",
+     "over": 10
+    },
+    {
+     "at": 180,
+     "do": "arms",
+     "pose": "down",
+     "over": 12
+    },
+    {
+     "at": 198,
+     "do": "turn",
+     "by": -360,
+     "over": 48
+    },
+    {
+     "at": 332,
+     "do": "arms",
+     "pose": "fists",
+     "over": 8
+    },
+    {
+     "at": 332,
+     "do": "emote",
+     "name": "chatty",
+     "over": 6
+    },
+    {
+     "at": 344,
+     "do": "arms",
+     "pose": "cheer",
+     "over": 7
+    },
+    {
+     "at": 340,
+     "do": "hop",
+     "height": 0.75
+    },
+    {
+     "at": 338,
+     "do": "emote",
+     "name": "laugh",
+     "over": 8
+    },
+    {
+     "at": 316,
+     "do": "look",
+     "who": "amara"
+    },
+    {
+     "at": 362,
+     "do": "look",
+     "to": 0,
+     "pitch": 0
+    },
+    {
+     "at": 376,
+     "do": "arms",
+     "pose": "down",
+     "over": 14
+    },
+    {
+     "at": 410,
+     "do": "walk",
+     "to": [
+      1.7,
+      -17
+     ],
+     "step": 1.9,
+     "beat": 11
+    },
+    {
+     "at": 408,
+     "do": "look",
+     "ahead": 1
+    }
+   ]
+  },
+  "noor": {
+   "char": "noor",
+   "x": -10.5,
+   "z": 0,
+   "yaw": 90,
+   "beats": [
+    {
+     "at": 0,
+     "do": "emote",
+     "name": "tender",
+     "over": 0
+    },
+    {
+     "at": 0,
+     "do": "walk",
+     "to": [
+      6.4,
+      0
+     ],
+     "step": 1.88,
+     "beat": 11
+    },
+    {
+     "at": 102,
+     "do": "turn",
+     "to": 0,
+     "over": 18
+    },
+    {
+     "at": 98,
+     "do": "look",
+     "to": 0,
+     "pitch": 0
+    },
+    {
+     "at": 124,
+     "do": "arms",
+     "pose": "heart",
+     "side": "left",
+     "over": 14
+    },
+    {
+     "at": 126,
+     "do": "emote",
+     "name": "tender",
+     "over": 10
+    },
+    {
+     "at": 126,
+     "do": "roll",
+     "value": 0.08,
+     "over": 14
+    },
+    {
+     "at": 176,
+     "do": "roll",
+     "value": 0,
+     "over": 14
+    },
+    {
+     "at": 180,
+     "do": "arms",
+     "pose": "down",
+     "side": "left",
+     "over": 14
+    },
+    {
+     "at": 204,
+     "do": "turn",
+     "by": 360,
+     "over": 52
+    },
+    {
+     "at": 318,
+     "do": "look",
+     "who": "dele"
+    },
+    {
+     "at": 322,
+     "do": "emote",
+     "name": "noticing",
+     "over": 7
+    },
+    {
+     "at": 338,
+     "do": "emote",
+     "name": "laugh",
+     "over": 9
+    },
+    {
+     "at": 340,
+     "do": "arms",
+     "pose": "clasp",
+     "over": 12
+    },
+    {
+     "at": 364,
+     "do": "look",
+     "to": 0,
+     "pitch": 0
+    },
+    {
+     "at": 376,
+     "do": "arms",
+     "pose": "down",
+     "over": 14
+    },
+    {
+     "at": 376,
+     "do": "emote",
+     "name": "tender",
+     "over": 12
+    },
+    {
+     "at": 414,
+     "do": "walk",
+     "to": [
+      4.4,
+      -17
+     ],
+     "step": 1.85,
+     "beat": 11
+    },
+    {
+     "at": 412,
+     "do": "look",
+     "ahead": 1
+    }
+   ]
+  },
+  "amara": {
+   "char": "amara",
+   "x": -6,
+   "z": 0,
+   "yaw": 90,
+   "beats": [
+    {
+     "at": 0,
+     "do": "emote",
+     "name": "bright",
+     "over": 0
+    },
+    {
+     "at": 0,
+     "do": "walk",
+     "to": [
+      10.2,
+      0
+     ],
+     "step": 1.8,
+     "beat": 10
+    },
+    {
+     "at": 94,
+     "do": "turn",
+     "to": 0,
+     "over": 14
+    },
+    {
+     "at": 90,
+     "do": "look",
+     "to": 0,
+     "pitch": 0
+    },
+    {
+     "at": 114,
+     "do": "arms",
+     "pose": "wave",
+     "side": "left",
+     "over": 10
+    },
+    {
+     "at": 114,
+     "do": "emote",
+     "name": "chatty",
+     "over": 8
+    },
+    {
+     "at": 160,
+     "do": "arms",
+     "pose": "hips",
+     "side": "left",
+     "over": 12
+    },
+    {
+     "at": 196,
+     "do": "arms",
+     "pose": "down",
+     "side": "left",
+     "over": 10
+    },
+    {
+     "at": 210,
+     "do": "turn",
+     "by": -360,
+     "over": 48
+    },
+    {
+     "at": 314,
+     "do": "look",
+     "who": "noor"
+    },
+    {
+     "at": 326,
+     "do": "emote",
+     "name": "startled",
+     "over": 5
+    },
+    {
+     "at": 340,
+     "do": "emote",
+     "name": "happy",
+     "over": 8
+    },
+    {
+     "at": 344,
+     "do": "arms",
+     "pose": "cheer",
+     "over": 8
+    },
+    {
+     "at": 344,
+     "do": "hop",
+     "height": 0.6
+    },
+    {
+     "at": 364,
+     "do": "look",
+     "to": 0,
+     "pitch": 0
+    },
+    {
+     "at": 376,
+     "do": "arms",
+     "pose": "down",
+     "over": 14
+    },
+    {
+     "at": 376,
+     "do": "emote",
+     "name": "bright",
+     "over": 10
+    },
+    {
+     "at": 406,
+     "do": "walk",
+     "to": [
+      7.6,
+      -17
+     ],
+     "step": 1.75,
+     "beat": 10
+    },
+    {
+     "at": 404,
+     "do": "look",
+     "ahead": 1
+    }
+   ]
+  }
+ },
+ "cuts": [
+  {
+   "from": 0,
+   "cam": [
+    [
+     0,
+     0.6,
+     -4.3,
+     25
+    ],
+    [
+     130,
+     1.4,
+     -4.3,
+     23.5
+    ]
+   ]
+  },
+  {
+   "from": 272,
+   "cam": [
+    [
+     272,
+     -3.9,
+     -4.3,
+     12.6
+    ],
+    [
+     318,
+     -3.8,
+     -4.4,
+     11.4
+    ]
+   ]
+  },
+  {
+   "from": 318,
+   "cam": [
+    [
+     318,
+     6.2,
+     -5.6,
+     15.2
+    ],
+    [
+     362,
+     6.2,
+     -5.7,
+     14.2
+    ]
+   ]
+  },
+  {
+   "from": 362,
+   "cam": [
+    [
+     362,
+     1.6,
+     -4.4,
+     23.5
+    ],
+    [
+     430,
+     1.2,
+     -4.6,
+     23.5
+    ],
+    [
+     530,
+     0.6,
+     -5.6,
+     21.5
+    ]
+   ]
+  }
+ ]
+}

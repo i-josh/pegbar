@@ -1,0 +1,74 @@
+{
+ "name": "Amara",
+ "height": 0.93,
+ "head": {
+  "face": "heart",
+  "skin": "#8f5537",
+  "earring": "#e2b64a",
+  "hair": {
+   "line": "soft",
+   "color": "#2c1a18",
+   "curls": 1,
+   "thick": 0.09,
+   "top": 0.1,
+   "balls": [
+    {
+     "at": [
+      0.74,
+      -0.98,
+      -0.18
+     ],
+     "r": 0.52,
+     "mirror": 1,
+     "bumps": 13,
+     "tie": "#e0574a"
+    }
+   ]
+  },
+  "eyes": {
+   "size": 1.08,
+   "lash": 1,
+   "color": "#4a2617",
+   "glow": "#b06a2c"
+  },
+  "brows": {
+   "w": 0.8,
+   "arch": 1.3
+  },
+  "nose": {
+   "size": 0.85,
+   "len": 0.9
+  },
+  "mouth": {
+   "lip": 1,
+   "color": "#a23a3f"
+  },
+  "rosy": 0.08
+ },
+ "body": {
+  "legs": 3.5,
+  "torso": 2.35,
+  "shoulders": 0.86,
+  "waist": 0.74,
+  "hips": 1.02,
+  "arms": 0.95,
+  "slim": 0.9
+ },
+ "top": {
+  "type": "dress",
+  "color": "#d9604c",
+  "sleeve": 0.42,
+  "hem": 1.75,
+  "flare": 0.62,
+  "collar": "#fbeedb",
+  "belt": "#6b2f3a"
+ },
+ "bottom": {
+  "type": "legs"
+ },
+ "shoes": {
+  "color": "#5b3038",
+  "sole": "#2c1a20",
+  "tall": 1
+ }
+}

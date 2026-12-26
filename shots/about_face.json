@@ -1,0 +1,224 @@
+{
+ "title": "About Face",
+ "kind": "drawn",
+ "set": "garage",
+ "fps": 24,
+ "frames": 358,
+ "size": [
+  1920,
+  1080
+ ],
+ "fade": [
+  6,
+  14
+ ],
+ "seed": 3,
+ "setline": 0.5,
+ "props": {},
+ "cuts": [
+  {
+   "from": 0,
+   "cam": [
+    [
+     0,
+     1.2,
+     -4.5,
+     17.0
+    ],
+    [
+     236,
+     1.2,
+     -4.35,
+     16.4
+    ],
+    [
+     358,
+     2.6,
+     -4.35,
+     16.4
+    ]
+   ]
+  }
+ ],
+ "actors": {
+  "dad": {
+   "art": "art/roadie.draw",
+   "x": -1.6,
+   "z": 0,
+   "k": 0.0145,
+   "beats": [
+    {
+     "f": 0,
+     "pose": "cool",
+     "over": 1
+    },
+    {
+     "f": 0,
+     "to": {
+      "gx": 0.3
+     },
+     "over": 1
+    },
+    {
+     "f": 14,
+     "turn": "back"
+    },
+    {
+     "f": 40,
+     "to": {
+      "head": 7
+     },
+     "over": 5
+    },
+    {
+     "f": 56,
+     "to": {
+      "head": -3
+     },
+     "over": 5
+    },
+    {
+     "f": 70,
+     "turn": "right"
+    },
+    {
+     "f": 78,
+     "to": {
+      "gx": 0.7
+     },
+     "over": 2
+    },
+    {
+     "f": 80,
+     "pose": "guns",
+     "over": 8
+    },
+    {
+     "f": 92,
+     "to": {
+      "browN.y": -6,
+      "browF.y": -6
+     },
+     "over": 4
+    },
+    {
+     "f": 146,
+     "pose": "cool",
+     "over": 7
+    },
+    {
+     "f": 146,
+     "swap": {
+      "mouth": "oh"
+     }
+    },
+    {
+     "f": 146,
+     "to": {
+      "browN.y": -3,
+      "browF.y": -3
+     },
+     "over": 5
+    },
+    {
+     "f": 182,
+     "turn": "front"
+    },
+    {
+     "f": 184,
+     "swap": {
+      "mouth": "smirk"
+     }
+    },
+    {
+     "f": 190,
+     "to": {
+      "gx": 0,
+      "gy": 0,
+      "browN.y": 0,
+      "browF.y": 0
+     },
+     "over": 4
+    },
+    {
+     "f": 204,
+     "blink": 1
+    },
+    {
+     "f": 216,
+     "to": {
+      "browN.y": -6,
+      "browF.y": -6
+     },
+     "over": 4
+    },
+    {
+     "f": 236,
+     "turn": "right",
+     "view": "side"
+    },
+    {
+     "f": 238,
+     "pose": "strut",
+     "over": 6
+    },
+    {
+     "f": 242,
+     "walk": {
+      "to": 13.5,
+      "steps": 12,
+      "step": 9,
+      "swing": 20
+     }
+    }
+   ]
+  },
+  "kid": {
+   "art": "art/daughter.draw",
+   "x": 5.2,
+   "z": -1.0,
+   "k": 0.0148,
+   "beats": [
+    {
+     "f": 0,
+     "pose": "text",
+     "over": 1
+    },
+    {
+     "f": 34,
+     "blink": 1
+    },
+    {
+     "f": 98,
+     "pose": "lookup",
+     "over": 6
+    },
+    {
+     "f": 120,
+     "blink": 1,
+     "slow": 1
+    },
+    {
+     "f": 136,
+     "turn": "right",
+     "view": "side"
+    },
+    {
+     "f": 142,
+     "pose": "text",
+     "over": 6
+    },
+    {
+     "f": 146,
+     "walk": {
+      "to": 14,
+      "steps": 9,
+      "step": 9,
+      "swing": 0,
+      "lean": 1.5
+     }
+    }
+   ]
+  }
+ }
+}

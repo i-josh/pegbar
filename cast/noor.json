@@ -1,0 +1,62 @@
+{
+ "name": "Noor",
+ "height": 0.98,
+ "head": {
+  "face": "oval",
+  "skin": "#c58a66",
+  "hair": {
+   "style": "veil",
+   "line": "full",
+   "color": "#3f7f86",
+   "light": "#7fb8b5",
+   "thick": 0.07,
+   "top": 0.06
+  },
+  "eyes": {
+   "lash": 1,
+   "color": "#3c2a18",
+   "glow": "#8a6a2e",
+   "slant": 0.6
+  },
+  "brows": {
+   "w": 0.95,
+   "color": "#2c1a16"
+  },
+  "nose": {
+   "size": 0.92
+  },
+  "mouth": {
+   "lip": 0.8,
+   "color": "#a4484a"
+  }
+ },
+ "body": {
+  "legs": 3.75,
+  "torso": 2.45,
+  "shoulders": 0.9,
+  "waist": 0.8,
+  "hips": 0.96,
+  "arms": 1,
+  "slim": 0.92
+ },
+ "top": {
+  "type": "jacket",
+  "color": "#c9a582",
+  "sleeve": 1,
+  "hem": 2.1,
+  "flare": 0.22,
+  "inner": "#f3ead9",
+  "gap": 0.4,
+  "button": "#6b4a38",
+  "belt": "#a57d5c"
+ },
+ "bottom": {
+  "type": "trousers",
+  "color": "#3a3f57",
+  "length": 1
+ },
+ "shoes": {
+  "color": "#7a4636",
+  "sole": "#3a221c"
+ }
+}
