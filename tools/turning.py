@@ -33,7 +33,7 @@ def film():
     harl.save('turning', L, N + M, [{'shot': 'look', 'from': 0}, {'shot': 'by', 'from': N}])
 def own_line(l, own):
     """Two characters in one film: his colours keep names of their own."""
-    if ' : ' in l and not l.strip().startswith(('stamp', 'solid', 'prop')): a, d = l.split(' : ', 1); w = a.split(' '); i = next(k for k, q in enumerate(w) if q); w[i + 2:] = [re.sub(r'(?<=^c=)(\w+)|(?<=^to=)(\w+)|(?<=^shade=)(\w+)', lambda m: m[0] + '_' if m[0] in harl.COL else m[0], q) if '=' in q else q + '_' if q in harl.COL else q for q in w[i + 2:]]; return ' '.join(w) + ' : ' + d
-    if l.strip().startswith('limb'): return ' '.join(re.sub(r'(?<=^shade=)(\w+)', lambda m: m[0] + '_' if m[0] in harl.COL else m[0], q) if '=' in q else q + '_' if q in harl.COL else q for q in l.split(' '))
+    if ' : ' in l and not l.strip().startswith(('stamp', 'solid', 'prop')): a, d = l.split(' : ', 1); w = a.split(' '); i = next(k for k, q in enumerate(w) if q); w[i + 2:] = [re.sub(r'(?<=^c=)(\w+)|(?<=^to=)(\w+)|(?<=^shade=)(\w+)|(?<=^run=)(\w+)', lambda m: m[0] + '_' if m[0] in harl.COL else m[0], q) if '=' in q else q + '_' if q in harl.COL else q for q in w[i + 2:]]; return ' '.join(w) + ' : ' + d
+    if l.strip().startswith('limb'): return ' '.join(re.sub(r'(?<=^shade=)(\w+)|(?<=^run=)(\w+)', lambda m: m[0] + '_' if m[0] in harl.COL else m[0], q) if '=' in q else q + '_' if q in harl.COL else q for q in l.split(' '))
     return l
 if __name__ == '__main__': film()

@@ -207,7 +207,17 @@ into a figure drawn anew on every frame. See the top of `engine/turn.py`, and `t
 **Walking and cloth for drawn parts.** `engine/stride.py`: a `Stride` takes a character's own leg, hip and stride and gives planted feet, knees, boots and the
 warps that carry coat, cape and head; `Stride.sleeve()` grows a whole arm out of the body, with a cuff and a hand (`HANDS`: relaxed, mitten) that comes out of it; `wind()` and `sway()` move hair and cloth. `Stride.check()` reports sliding feet and legs that do not reach.
 
-`python -m engine.keys shots/NAME.json` reports an arm that is pasted onto a body instead of growing out of it.
+**Arms and hands from any side.** `engine/arms.py`: a pose says where the hand is, and the engine draws the sleeve, cuff and hand for the angle the body is turned to: front,
+three-quarters, side or back. Sixteen poses (`rest`, `hip`, `wave`, `point`, `aside`, `present`, `chin`, `chest`, `fist`, `thumb`, `hold`, `stop`, `shrug`, `up`, `cheer`, `back`) and twelve hand shapes,
+or a `mitten`; `pose()` makes more. `Act([(0, 'rest'), (20, 'wave', 12)], arms).at(f)` moves between them in arcs, the wrist late. `marks=dict(chin=...)` puts the fingertips on a character's own chin.
+`drape=` makes a cape ride on the upper arm and lift with it. `stroll(S, p)` is the arm of a walk as a pose, so an arm can leave the swing, wave, and fall back into it.
+`draw(..., hold=Prop(drawing, hang=True), swing=8)` puts a thing in the hand; `arms.pendulum(act, frames, side)` works out how far a hanging one swings. `Arms.check()` also reports a broken wrist.
+
+    .venv/bin/python -m engine.arms out/hands_any_view.png      # every hand from five sides
+    .venv/bin/python tools/gestures.py                          # Oriel and Harl on the same poses: writes shots/gestures.json
+    .venv/bin/python tools/lantern.py                           # a wave in mid-walk, a lantern lifted and carried: writes shots/lantern.json
+
+`python -m engine.keys shots/NAME.json` reports an arm that is pasted onto a body instead of growing out of it, a hand that has left its sleeve or leaps, and an arm that jumps from under a cape to over it.
 
 **Two characters on it.** [tools/oriel.py](tools/oriel.py): Oriel Vane, a storm courier (four views, six moods, a walk). [tools/harl.py](tools/harl.py): Harl, who keeps
 the light, with three drawings of his head. `python tools/oriel.py`, then `tools/harl.py`, then `tools/turning.py` write `art/` and `shots/`.

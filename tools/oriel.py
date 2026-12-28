@@ -2,6 +2,7 @@
 Each part is drawn on a sheet of its own, light from the upper right, and put() lays it down anywhere at any size."""
 import json, math, re, sys
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from engine.arms import Arms, stroll
 from engine.stride import Stride, but, dup, ease, mix, put, rest, sway, then, wind, yaw
 COL = dict(ink='1a0f1c', inkb='4a2230', inkt='5e2f1a', skin='cb8a60', skinl='e2a678', skinsh='8f5247', skindk='66363c', hair='2a1836', hairs='190d24', hairl='5b3670', streak='d6f6ff', streaks='86b9d8',
            coat='eba52c', coats='b9662b', coatd='85422a', coatl='ffcd62', lin='1f4c57', lins='123240', linl='2f6d74', boot='a4422f', boots='6c2830', bootl='cc6643', leg='2b2745', legs='191630',
@@ -387,17 +388,26 @@ fill ccb brass w=1.8 c=ink : -34,80! 0,85 34,80! 34,102! 0,109 -34,102!
 fill ccbs brassd in=ccb : -38,76! -12,76! -14,112! -38,112!
 """
 def dims(s, k=.9): return lambda x, y: (x * k, y)
-def front(x, y, s=1., mood='calm', pre='', wind=None, sway=None, glow=1):
-    q = sway or (lambda a, b: (a, b)); w = lambda a, b: (lambda c, d: (c * .88, d))(*q(a, b)); p = lambda i, w=None: put(i, x, y, s, pre, w); a, b, c = head(mood, x, y - 560 * s, .22 * s, pre, wind)
-    return put(CAN, x - 78 * s, y - 506 * s, s * .92, pre, turn=-17) + a + p(LEGS, dims(s)) + p(COLLAR) + b + p(COAT, w) + p(CAPE, w) + p(COLLARF, dims(s, .96)) + c
-def side(x, y, s=1., pre=''):
+ARMS, ARMS34 = (Arms(shoulder=(w, -434, 2), upper=84, fore=78, width=(58, 56, 48), coat=('coat', 'coats'), far=('coats', 'coatd'), skin=('skin', 'skinsh'), farskin=('skinsh', 'skindk'), size=.88, splay=.16, marks=dict(chin=(6, -512, 44)), drape=63) for w in (64, 90))                                  # at three-quarters her far shoulder is drawn further out
+def armed(arms, turn, x, y, s, pre='', warp=None, hold={}, swing={}):
+    """Her arms in any pose from any side (engine/arms.py): what goes behind the coat, and what goes over the cape, which rides on them."""
+    b, f = [], []; at = lambda k: ARMS34 if 0 < turn < 90 and k == 'l' else ARMS
+    for k in sorted(arms, key=lambda k: at(k).joints(k, arms[k], turn)[0][2][2]): i, j = at(k).draw(k, arms[k], turn, x, y, s, on=pre + 'cape', cape=pre + 'cape', pre=pre, warp=warp, hold=hold.get(k), swing=swing.get(k, 0)); b += i; f += j
+    return b, f
+def front(x, y, s=1., mood='calm', pre='', wind=None, sway=None, glow=1, arms=None):
+    q = sway or (lambda a, b: (a, b)); w = lambda a, b: (lambda c, d: (c * .88, d))(*q(a, b)); p = lambda i, w=None: put(i, x, y, s, pre, w); a, b, c = head(mood, x, y - 560 * s, .22 * s, pre, wind); A = armed(arms, 0, x, y, s, pre) if arms else None
+    return put(CAN, x - 78 * s, y - 506 * s, s * .92, pre, turn=-17) + a + p(LEGS, dims(s)) + p(COLLAR) + b + (p(COAT, w) + p(CAPE, w) if arms is None else A[0] + p(but(COAT, 'hd', 'sl'), w) + p(CAPE, w)) + p(COLLARF, dims(s, .96)) + c + (A[1] if arms else [])
+def side(x, y, s=1., pre='', arms=None):
     p = lambda i: put(i, x, y, s, pre); h = lambda i: put(i, x + 15 * s, y - 560 * s, .22 * s, pre)
+    if arms: A = armed(arms, 90, x, y, s, pre); return put(CAN, x - 78 * s, y - 440 * s, s * .92, pre, turn=-9) + A[0] + h(HSIDE_B) + h(FSIDE) + p(SIDE) + p(SCAPE) + h(HSIDE_F) + A[1]
     return put(CAN, x - 78 * s, y - 440 * s, s * .92, pre, turn=-9) + h(HSIDE_B) + h(FSIDE) + p(SIDE) + sleeve(pre + 'n', 0, x, y, s, on=pre + 'bd', pose=(-3, 12, 8)) + p(SCAPE) + h(HSIDE_F)
-def back(x, y, s=1., pre='', wind=None, sway=None):
+def back(x, y, s=1., pre='', wind=None, sway=None, arms=None):
     q = sway or (lambda a, b: (a, b)); w = lambda a, b: (lambda c, d: (c * .88, d))(*q(a, b)); p = lambda i, w=None, **k: put(i, x, y, s, pre, w, **k); cape = [l for l in CAPE.split('\n') if l.split(' ')[0] and l.split()[1] in ('cape', 'caps', 'caps2', 'caps4', 'caps5', 'capl', 'cp1', 'cp2', 'cp3')]
     legs = [l for l in LEGS.split('\n') if l.split() and not l.split()[1].startswith(('btlc', 'btrc'))]; sl = [l for l in COAT.split('\n') if l.split() and l.split()[1].startswith(('hd', 'sl'))]
     sl = [re.sub(' coats ', ' coat ', l, count=1) if l.split()[1] == 'slls' else l.replace(' coat ', ' coats ', 1) if l.split()[1] == 'slr' else l.replace(' coats ', ' coatd ', 1) if l.split()[1] == 'slrs' else l.replace(' coatl ', ' coat ', 1) if l.split()[1] == 'slrl' else l.replace(' skinsh ', ' skinl ', 1) if l.split()[1] == 'hdls' else l for l in sl]
     col = 'fill clk coat w=2.2 c=ink : -44,-534! -58,-510 -58,-482! -20,-466 20,-466 58,-482! 58,-510 44,-534! 14,-524 -14,-524!\nfill clks coats in=clk : -64,-540! -34,-540! -38,-500 -18,-460! -64,-460!\nfill clkl coatl in=clk : 44,-530! 55,-508 55,-484! 47,-486 46,-512!'
+    A = armed(arms, 180, x, y, s, pre) if arms else None
+    if arms: return A[0] + p(legs, dims(s)) + p(BBODY, w) + p(cape, w) + p(col, dims(s)) + put(HBACK, x, y - 560 * s, .22 * s, pre, wind) + A[1] + put(BCAN, x + 14 * s, y - 398 * s, s, pre, turn=17)
     return p(legs, dims(s)) + p(sl, lambda a, b: (lambda c, d: (-c, d))(*w(-a, b)), flip=True) + p(BBODY, w) + p(cape, w) + p(col, dims(s)) + put(HBACK, x, y - 560 * s, .22 * s, pre, wind) + put(BCAN, x + 14 * s, y - 398 * s, s, pre, turn=17)
 # ---------------------------------------------------------------- three-quarters: she looks past the right edge of the paper
 # The head is a solid turned 35 degrees: a point x across (front view) and z deep (side view, from the middle of the skull) lands at .82 x + .57 z.
@@ -470,26 +480,27 @@ def look34(mood):
     for l in MOOD[mood]():
         n = l.split()[1]; w = M if n[0] == 'm' or n == 'tn' else near if n[-1] == 'l' else fb if n == 'br' else iris if n in ('ir', 'idr', 'pr', 'hr') else far; out += put([l], 0, 0, 1, '', w, ink=1)
     return [l.strip() for l in out]
-def parts34(x, y, s, mood='calm', wnd=None, sw=None, close=False):
+def parts34(x, y, s, mood='calm', wnd=None, sw=None, close=False, arms=None):
     """Everything but the legs, back to front."""
     K = dict(ink=s ** .6) if close else {}; hk = dict(ink=(.22 * s) ** .7 * 1.05) if close else {}
     sq = lambda q, v: (q * .9, v); B = then(yaw(GIRTH, .42), sw, sq); p = lambda i, w=None: put(i, x, y, s, '', w, **K); h = lambda i, w=None: put(i, x + 5 * s, y - 560 * s, .22 * s, '', w, **hk)
+    if arms: A = armed(arms, 32, x, y, s)
     return dict(can=put(CAN, x - 88 * s, y - 500 * s, s * .92, turn=-15, **K), hairb=h(B34, wnd), neck=p(COLLAR, yaw(60, .3)), face=h(F34), look=h(look34(mood)),
-                body=p(rest(COAT, 'lin'), B) + p(rest(COAT, 'hd', 'sll'), then(lambda q, v: (q + 22, v), sw, sq)) + p(rest(COAT, 'bo', 'bnd', 'pk'), B) + p(rest(COAT, 'slr'), then(lambda q, v: (q * .74 + 40, v), sw, sq)),
-                coat=p(CAPE, B) + p(COLLARF, then(yaw(64, .34), lambda q, v: (q * .98, v))), hairf=h(R34, wnd))
-def three(x, y, s=1., mood='calm', wnd=None, sw=None):
-    q = parts34(x, y, s, mood, wnd, sw); near = rest(SIDE, 'ln', 'tn'); far = rest(SIDE, 'lfr', 'tf'); toe = lambda a: a * .92 if a < 22 else 20 + (a - 22) * .55; N = lambda a, b: (toe(a) - 23, b); F = lambda a, b: (toe(a) * .95 + 27, b - 9)
+                body=A[0] + p(rest(COAT, 'lin', 'bo', 'bnd', 'pk'), B) if arms else p(rest(COAT, 'lin'), B) + p(rest(COAT, 'hd', 'sll'), then(lambda q, v: (q + 22, v), sw, sq)) + p(rest(COAT, 'bo', 'bnd', 'pk'), B) + p(rest(COAT, 'slr'), then(lambda q, v: (q * .74 + 40, v), sw, sq)),
+                coat=p(CAPE, B) + p(COLLARF, then(yaw(64, .34), lambda q, v: (q * .98, v))), hairf=h(R34, wnd) + (A[1] if arms else []))
+def three(x, y, s=1., mood='calm', wnd=None, sw=None, arms=None):
+    q = parts34(x, y, s, mood, wnd, sw, arms=arms); near = rest(SIDE, 'ln', 'tn'); far = rest(SIDE, 'lfr', 'tf'); toe = lambda a: a * .92 if a < 22 else 20 + (a - 22) * .55; N = lambda a, b: (toe(a) - 23, b); F = lambda a, b: (toe(a) * .95 + 27, b - 9)
     return q['can'] + q['hairb'] + put(far, x, y, s, '', F) + put(near, x, y, s, '', N) + q['neck'] + q['face'] + q['look'] + q['body'] + q['coat'] + q['hairf']
 # ---------------------------------------------------------------- walking, seen from the side. One cycle is 1.0: near heel, far heel, near heel
 S = Stride(leg=274, hip=295, stride=176)
 def sleeve(k, p, x, y, s, near=True, on='bd', **o):
     """Her raincoat sleeve, grown out of the coat under the cape; the hand comes out of the cuff."""
     c, d = (('coat', 'coats'), ('skin', 'skinsh')) if near else (('coats', 'coatd'), ('skinsh', 'skindk')); return S.sleeve(k, p, x, y, s, near, width=(62, 62, 60), on=on if near else None, color=c, cuff=c, hand_=('relaxed',) + d, size=.8, **o)
-def walk(p, x, y, s, hair=20):
-    """One drawing of her walking at phase p, in layers from back to front, all in one list."""
+def walk(p, x, y, s, hair=20, arms=None, hold={}, swing={}):
+    """One drawing of her walking at phase p, in layers from back to front, all in one list. arms: poses for r (the near one) or l instead of the swing of the walk; hold: what is in them."""
     lean, w = S.lean(p), wind(hair, 4 * math.pi * p); hx, up = S.rise(p); dx, dy, nod = S.head(p, 271); tp = 2 * math.pi; h = lambda i, v=None: put(i, x + (15 + dx) * s, y + (-560 + dy) * s, .22 * s, '', v, turn=nod); p_ = lambda i, *v: put(i, x, y, s, '', then(*v))
-    fz = sleeve('z', p, x + 16 * s, y, s, False, warp=lean); lag = 2 * math.cos(tp * 2 * (p - .16)) * 2.2
-    return put(CAN, x + (-78 + hx + 9) * s, y + (-440 + up + lag) * s, s * .92, turn=-8 + 1.4 * math.cos(tp * 2 * (p - .2))) + h(HSIDE_B, w) + h(FSIDE) + fz + S.leg('f', p - .5, x, y - 5 * s, s, False) + S.leg('n', p, x, y, s, True) + p_(rest(SIDE, 'bd', 'bnd'), S.coat(p), lean) + sleeve('n', p, x, y, s, warp=lean) + p_(SCAPE, S.cape(p), lean) + h(HSIDE_F, w)
+    A = armed(dict(r=stroll(S, p, True), l=stroll(S, p, False)) | (arms or {}), 90, x, y, s, '', lean, hold, swing); lag = 2 * math.cos(tp * 2 * (p - .16)) * 2.2
+    return put(CAN, x + (-78 + hx + 9) * s, y + (-440 + up + lag) * s, s * .92, turn=-8 + 1.4 * math.cos(tp * 2 * (p - .2))) + h(HSIDE_B, w) + h(FSIDE) + A[0] + S.leg('f', p - .5, x, y - 5 * s, s, False) + S.leg('n', p, x, y, s, True) + p_(rest(SIDE, 'bd', 'bnd'), S.coat(p), lean) + p_(SCAPE, S.cape(p), lean) + h(HSIDE_F, w) + A[1]
 def cycle_sheet():
     """The walk laid out drawing by drawing, to be checked before it is staged."""
     o = header() + ['shot w', '  layer bg', '    key A', '      fill bg d9cdbb : -50,-50! 1330,-50! 1330,770! -50,770!', '      line gr 1.5 c=8a7a70 t=0,0 : -20,340 1300,340', '      line gr2 1.5 c=8a7a70 t=0,0 : -20,700 1300,700']

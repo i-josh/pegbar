@@ -27,7 +27,10 @@ Nothing here has joints. An animator draws keys; the engine fills the frames bet
         dot pupil ink 640,300 5,4                           an ellipse: centre, radii
         limb arm coat 300,200 330,270 290,330 40,34,26 on=torso   shoulder, elbow, wrist and the widths there. It grows out of the
                                                             torso: no line across the shoulder, one from the armpit. It swings in arcs.
-                                                            taper=.3 lets those lines thin out into the cloth
+                                                            taper=.3 lets those lines thin out into the cloth; cap=0 keeps the torso's own shading up to its edge.
+                                                            run=COLOR lets the body's shade run out along the underside of the arm.
+                                                            less=NAME leaves out what lies inside that item (a=0 on it: only there to cut)
+                                                            (engine/arms.py writes whole arms and hands for any view)
         fill hand skin at=arm : ...                         drawn lying along x from the wrist at 0,0; goes wherever the wrist goes. turn=20 bends the wrist
         fill shade navy in=face soft=6 : ...                in= keeps it inside another item, soft= airbrush, under=NAME slips a new item in below one already there
       key B like A                     starts as a copy of A: redraw what changes, drop NAME, or move GROUP|* dx,dy turn grow
@@ -138,7 +141,7 @@ def read(fn):
                     if fl and i.closed and 'at' not in i.opt: i.P = i.P[::-1].copy(); i.C = list(i.C)[::-1]                    # still wound the same way
                     if m:
                         i.name, i.g = f'{m}.{n}', f'{m}.{i.g}'
-                        for q in ('in', 'at', 'on'):
+                        for q in ('in', 'at', 'on', 'of', 'less'):
                             if q in i.opt: i.opt[q] = f'{m}.{i.opt[q]}'
                     K[i.name] = i
             elif h == 'put':
@@ -222,13 +225,26 @@ def limb(i, q):
     T = np.gradient(C, axis=0); T /= np.maximum(1e-9, np.hypot(*T.T))[:, None]; N = np.stack([-T[:, 1], T[:, 0]], 1); G = [geo.Point(C[k]).buffer(w[k], 24) for k in range(len(C) - 1) if k < 28]
     G += [geo.Polygon([C[k] + N[k] * w[k], C[k + 1] + N[k + 1] * w[k + 1], C[k + 1] - N[k + 1] * w[k + 1], C[k] - N[k] * w[k]]).buffer(.01) for k in range(len(C) - 1)]
     u = shapely.unary_union(G).buffer(1.5).buffer(-1.5); cut = geo.Polygon([H + N[-1] * 999, H - N[-1] * 999, H - N[-1] * 999 + T[-1] * w[-1] * 1.2, H + N[-1] * 999 + T[-1] * w[-1] * 1.2]); near = geo.Point(H).buffer(w[-1] * 1.3); u = u.difference(cut.intersection(near)); return max(getattr(u, 'geoms', [u]), key=lambda g: g.area)
-def seams(A, B, S, w0, root, web, ink, cuff):
+def seams(A, B, S, w0, root, web, ink, cuff, least=.12):
     """How an arm grows out of a body. Cloth has no notches: the hollow above the shoulder and in the armpit is filled to a curve.
     Returns the patch of cloth to paint and the lines to ink: the outside of both together, and the arm's own edge where it lies over the body."""
     S = geo.Point(S); U = A.union(B); f = w0 * web; near = S.buffer(w0 * .8); C = U.buffer(f, 24).buffer(-f, 24).difference(U); G = [g for g in getattr(C, 'geoms', [C]) if g.area > .5 and g.intersects(near) and g.within(S.buffer(w0 * 2.2))]
-    H = shapely.unary_union([g.buffer(.08) for g in G]); J = U.union(H).buffer(.12).buffer(-.12); own = A.boundary; inner = B.buffer(-.4)
-    patch = shapely.unary_union([g.buffer(ink * 1.6) for g in G]).intersection(J); lines = [own.intersection(inner).difference(S.buffer(w0 * root).difference(cuff)), own.difference(inner).difference(H.buffer(.3)), J.boundary.intersection(patch.buffer(1.2).union(near))]
-    return list(getattr(patch, 'geoms', [patch])) if not patch.is_empty else [], [l for g in lines for l in strands(g)]
+    H = shapely.unary_union([g.buffer(.08) for g in G]); J = U.union(H).buffer(.12).buffer(-.12); own = A.boundary; inner = B.buffer(-.4 if least < .2 else -w0 * .12)
+    patch = shapely.unary_union([g.buffer(ink * 1.6) for g in G]).intersection(J); lines = [own.intersection(inner).difference(S.buffer(w0 * root).difference(cuff)), own.difference(B.buffer(-.4)).difference(H.buffer(.3)), J.boundary.intersection(patch.buffer(1.2).union(near))]
+    return list(getattr(patch, 'geoms', [patch])) if not patch.is_empty else [], [l for g in lines for l in strands(g) if np.hypot(*np.diff(l, axis=0).T).sum() > w0 * (least if g is lines[0] else .12)]
+def armhole(i, q, B):
+    """cap=0 on a limb that grows out of a body: the body keeps its own light and shade up to the shoulder, so no patch of sleeve lies on the chest:
+    inside the body only the arm's own edges are drawn, and its paint begins where the body ends. A forearm laid across the chest stays whole."""
+    if B is None or i.opt.get('cap') != '0': return None
+    X = B.buffer(-1.3 * max(1., float(i.opt.get('w', 1))))
+    if i.opt.get('whole') != '0':                                                          # the more the elbow is bent, the more of the forearm is laid over the body: straight down it hangs in the body's own shade
+        a, b = q[0] - q[1], q[2] - q[1]; g = min(1., max(0., (float(a @ b) / max(1e-6, np.hypot(*a) * np.hypot(*b)) + .95) / .6)); e = q[2] + (q[1] - q[2]) * g; X = X.difference(shapely.unary_union([geo.Point(e).buffer((i.W[2] + (i.W[1] - i.W[2]) * g) / 2), geo.Point(q[2]).buffer(i.W[2] / 2)]).convex_hull)
+    P = skia.Path(); [P.addPath(trail(r.coords[:-1], True)) for g in getattr(X, 'geoms', [X]) if g.area > 1 for r in (g.exterior, *g.interiors)]; P.setFillType(skia.PathFillType.kEvenOdd); return P
+def under(c, p, i, q, C):
+    """run=color: on the side away from the light the body's shade does not stop at the shoulder; it runs out along the underside of the arm, to a point."""
+    d = q[1] - q[0]; l = max(1e-6, np.hypot(*d)); d = d / l; n = np.array([d[1], -d[0]]) * i.W[0] * .62; e = q[1] - q[0]
+    s, k = q[0] - d * i.W[0], np.linspace(0, 1, 24)[:, None]; a, b, m = q[0] + e * .50 - n, q[0] + e * 1.45 + n * .95, q[0] + e * .66 + n * .55; top = (1 - k) ** 2 * a + 2 * k * (1 - k) * m + k * k * b
+    c.save(); c.clipPath(p, True); c.drawPath(trail(np.vstack([[s + n * 1.3, s - n * 1.3], top, [b + n]]), True), paint(C(i.opt['run']))); c.restore()
 def strands(g):
     if g.is_empty: return []
     if g.geom_type in ('MultiLineString', 'GeometryCollection'): g = shapely.line_merge(shapely.MultiLineString([l for l in g.geoms if l.geom_type == 'LineString'])); return [np.array(l.coords) for l in getattr(g, 'geoms', [g]) if l.length > 1.5]
@@ -294,8 +310,10 @@ def flat(c, D, colors, w0, zoom):
     for i, q in hang(D):
         clip = i.opt.get('in'); cuff = getattr(i, 'cuff', None)
         if clip and clip not in shp: raise ValueError(f'{i.name}: in={clip} is not drawn before it')
+        less = i.opt.get('less'); clip = clip or less
         if clip or cuff: c.save()
-        if clip: c.clipPath(shp[clip], True)
+        if less: c.clipPath(shp[less], skia.ClipOp.kDifference, True)
+        elif clip: c.clipPath(shp[clip], True)
         if cuff: o, b = cuff; n = np.array([-b[1], b[0]]) * 900; o = o + b * w0 * .4; c.clipPath(trail([o - n, o + n, o + n + b * 900, o - n + b * 900], True), True); clip = True
         if i.kind == 'limb':
             A = limb(i, q); p = shp[i.name] = trail(A.exterior.coords[:-1], True); c.drawPath(p, paint(C(i.arg[0]))); B = flesh.get(i.opt.get('on')); w = w0 * float(i.opt.get('w', 1))
@@ -358,15 +376,26 @@ def art(c, D, colors, step=5):
         if clip:
             if clip not in shp: raise ValueError(f'{i.name}: in={clip} is not drawn before it')
             c.save(); c.clipPath(shp[clip], True)
+        if i.opt.get('less'):
+            if not clip: c.save()
+            c.clipPath(shp[i.opt['less']], skia.ClipOp.kDifference, True); clip = True
         if cuff:
             if not clip: c.save()
             o, b = cuff; n = np.array([-b[1], b[0]]) * 900; o = o - b * 1.; c.clipPath(trail([o - n, o + n, o + n + b * 900, o - n + b * 900], True), True); clip = True
         if i.kind == 'limb':
-            A = limb(i, q); p = shp[i.name] = trail(A.exterior.coords[:-1], True); wash(c, p, i, C, al, soft, seed); lee(c, p, A.exterior.coords[:-1], i, C, seed); crease(c, p, i, q, C, seed); w = float(i.opt.get('w', 1)); B = flesh.get(i.opt.get('on')); k = paint(C(i.opt.get('c', 'ink')), float(i.opt.get('la', 1)))
+            A = limb(i, q); p = shp[i.name] = trail(A.exterior.coords[:-1], True); hole = armhole(i, q, flesh.get(i.opt.get('on')))
+            if hole: c.save(); c.clipPath(hole, skia.ClipOp.kDifference, True)
+            wash(c, p, i, C, al, soft, seed)
+            if hole and 'run' in i.opt: under(c, p, i, q, C)
+            c.save()
+            if hole: v = (q[1] - q[0]) / np.hypot(*(q[1] - q[0])) * i.W[0]; n = np.array([-v[1], v[0]]); c.clipPath(trail([q[0] + n, q[0] - n, q[0] + v * 1.5], True), skia.ClipOp.kDifference, True)       # the shade under an arm runs out to a point
+            lee(c, p, A.exterior.coords[:-1], i, C, seed); c.restore(); crease(c, p, i, q, C, seed)
+            if hole: c.restore()
+            w = float(i.opt.get('w', 1)); B = flesh.get(i.opt.get('on')); k = paint(C(i.opt.get('c', 'ink')), float(i.opt.get('la', 1)))
             k.setStyle(skia.Paint.kStroke_Style); k.setStrokeWidth(w); k.setStrokeCap(skia.Paint.kRound_Cap); k.setStrokeJoin(skia.Paint.kRound_Join)
             if B is None: c.drawPath(p, k)
             else:
-                G, N = seams(A, B, q[0], i.W[0], float(i.opt.get('root', .6)), float(i.opt.get('web', .8)), w, geo.Point(q[2]).buffer(i.W[2] * .62))
+                G, N = seams(A, B, q[0], i.W[0], float(i.opt.get('root', .6)), float(i.opt.get('web', .8)), w, geo.Point(q[2]).buffer(i.W[2] * .62), .5 if i.opt.get('cap') == '0' else .12)
                 for g in G: c.drawPath(trail(g.exterior.coords[:-1], True), paint(C(i.arg[0])))
                 for l in N: c.drawPath(trail(l), k) if 'taper' not in i.opt else c.drawPath(brush(l, w * 1.15, (float(i.opt['taper']),) * 2, seed, .08, step), paint(C(i.opt.get('c', 'ink'))))
         elif i.kind == 'line':
@@ -376,7 +405,7 @@ def art(c, D, colors, step=5):
             p = shp[i.name] = poly(q); wash(c, p, i, C, al, soft, seed); lee(c, p, q, i, C, seed)
             if i.name in flesh: flesh[i.name] = geo.Polygon(q).buffer(0)
             if i.kind == 'rim' and not clip: rims.append((p, C(i.arg[0]) if i.arg else '#ffffff', '#' + i.opt.get('glow', '8ea2ea')))
-            if 'w' in i.opt: c.drawPath(brush(np.vstack([q, q[:2]]) if not np.allclose(q[0], q[-1]) else q, float(i.opt['w']), (0, 0), seed, step=step), paint(C(i.opt.get('c', 'ink'))))
+            if float(i.opt.get('w', 0)) > 0: c.drawPath(brush(np.vstack([q, q[:2]]) if not np.allclose(q[0], q[-1]) else q, float(i.opt['w']), (0, 0), seed, step=step), paint(C(i.opt.get('c', 'ink'))))
         if clip: c.restore()
     return rims
 
@@ -471,7 +500,7 @@ def pasted(D):
     """Arms laid on a body like a sticker: a long shape of the body's own colour, inked all the way round, that starts inside it. A limb with on= grows out instead."""
     body = []; bad = []
     for i, q in hang([(i, i.P if i.kind == "limb" else trace(i)) for i in D.values()]):
-        if i.kind not in ('fill', 'limb') or 'in' in i.opt or 'at' in i.opt or not i.arg: continue
+        if i.kind not in ('fill', 'limb') or 'in' in i.opt or 'at' in i.opt or 'of' in i.opt or 'less' in i.opt or not i.arg: continue
         if i.kind == 'fill' and ('w' not in i.opt or float(i.opt['w']) == 0): continue
         A = (limb(i, q) if i.kind == 'limb' else geo.Polygon(q)).buffer(0); c = i.arg[0]
         if A.is_empty: continue
@@ -480,6 +509,25 @@ def pasted(D):
             if k == c and 'on' not in i.opt and b > 1.5 * a and A.bounds[2] - A.bounds[0] < .85 * (B.bounds[2] - B.bounds[0]) and b > .35 * (B.bounds[3] - B.bounds[1]) and B.contains(top) and B.area > 1.6 * A.area and A.intersection(B).area > .5 * A.area: bad.append((i.name, n))
         body.append((i.name, c, A))
     return bad
+def handless(L):
+    """Arms made by engine/arms.py, followed drawing by drawing: a hand that has left its sleeve, a hand that leaps while the
+    drawings round it move gently, and an arm that is under a cape in one drawing and over it in the next."""
+    bad = []; run = {}; root = {}
+    for f, k, m, _ in L.sheet:
+        D = L.keys[k]
+        for i in D.values():
+            if i.kind != 'fill' or 'of' not in i.opt or not i.name.endswith('hand') or i.opt['of'] not in D: continue
+            a = D[i.opt['of']]; A = geo.Polygon(trace(i)).buffer(0); d = A.distance(geo.Point(a.P[2]))
+            if d > .45 * a.W[2]: bad.append(f'{f}: {i.name} has left its sleeve by {d:.0f}')
+            on = a.opt.get('on'); was = root.get(a.name)
+            if on and was and was != on: bad.append(f'{f}: {a.name} jumps from {was} to {on}; choose poses that stay under or over it')
+            root[a.name] = on or was
+            run.setdefault(i.name, []).append((f, np.array(A.centroid.coords[0]), a.W[2], m))
+    for n, R in run.items():
+        v = [np.hypot(*(q[1] - p[1])) / (q[0] - p[0]) if 0 < q[0] - p[0] <= 2 and not q[3] else 0 for p, q in zip(R, R[1:])]
+        for j, s in enumerate(v):
+            if s > .9 * R[j][2] and s > 2.5 * float(np.median(v[max(0, j - 4):j] + v[j + 1:j + 5] or [0])): bad.append(f'{R[j + 1][0]}: {n} leaps by {s:.0f}')
+    return bad
 def check(shot):
     """What an animator's supervisor would send back: strokes that flip or fly, and holds with nothing alive in them."""
     B = load(shot['art']); bad = []; cuts = sorted(shot['cuts'], key=lambda c: c['from']); w = B['size'][0]
@@ -487,6 +535,7 @@ def check(shot):
         S = B['shots'][cut['shot']]; end = cuts[n + 1]['from'] if n + 1 < len(cuts) else shot['frames']; s0 = cut.get('start', 0)
         for L in [q for q in S.layers if not isinstance(q, Fx)]:
             V = list(L.keys.values()); bad += [f'{S.name}/{L.name}: {i} is pasted onto {n}; draw it as a limb with on={n}' for i, n in sorted({t for D in V[::max(1, len(V) // 6)] for t in pasted(D)})]
+            bad += [f'{S.name}/{L.name}: {q}' for q in handless(L)]
             for (f0, a, *_), (f1, b, m, _) in zip(L.sheet, L.sheet[1:]):
                 if m and f1 - m < f0: bad.append(f'{S.name}/{L.name}: {b} starts its inbetweens before {a} is reached')
                 if not m: continue

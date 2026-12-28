@@ -1,0 +1,25 @@
+{
+ "title": "lantern",
+ "kind": "keys",
+ "art": "art/lantern.keys",
+ "fps": 24,
+ "frames": 300,
+ "size": [
+  1920,
+  1080
+ ],
+ "cuts": [
+  {
+   "shot": "her",
+   "from": 0
+  },
+  {
+   "shot": "him",
+   "from": 100
+  },
+  {
+   "shot": "on",
+   "from": 220
+  }
+ ]
+}

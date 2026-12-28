@@ -1,6 +1,7 @@
 """Harl, who keeps the light: a second character, as unlike Oriel as can be, to try the engine on. His head is drawn three times, front, three-quarter
 and side; engine/turn.py draws every angle between. He walks on engine/stride.py with short legs of his own. Writes art/harl_*.keys."""
-import json, os, sys; sys.path[:0] = [os.path.dirname(os.path.dirname(os.path.abspath(__file__)))]
+import json, os, re, sys; sys.path[:0] = [os.path.dirname(os.path.dirname(os.path.abspath(__file__)))]
+from engine.arms import Arms, stroll
 from engine.stride import Stride, dup, ease, put, then
 COL = dict(ink='17141c', inkb='5a2f2a', skin='d9a07e', skinl='efc09c', skinsh='a8624f', skindk='7c4038', red='cc6a55', beard='d8d6d2', beards='9a9aa8', beardd='777a90', wool='b23a34', wools='7a2430', wooll='d6604e', white='f6f1ea', iris='4d6b58',
            coat='2f4468', coats='1f2c4a', coatl='4a6590', knit='e2d3b4', knits='ab9778', brass='d9a24e', leg='54503f', legs='38352e', boot='4a3a34', boots='2f2526', bootl='77604f', dark='17141c')
@@ -167,17 +168,45 @@ fill bb1 brass w=1.4 c=ink : 100,-372 110,-374 114,-364 106,-357 98,-363
 fill bb2 brass w=1.4 c=ink : 108,-304 118,-306 122,-296 114,-289 106,-295
 fill bb3 brass w=1.4 c=ink : 104,-236 114,-238 118,-228 110,-221 102,-227
 """
+BODY_F = """
+fill rn knit w=2.4 c=ink shade=knits,16,-4 : -66,-446! -76,-474 -62,-502! 0,-512 62,-502! 76,-474 66,-446! 0,-424
+fill bd coat w=2.6 c=ink : -64,-466! -112,-440 -138,-360 -140,-250 -132,-166! -70,-152 0,-150 70,-152 132,-166! 140,-250 138,-360 112,-440 64,-466! 0,-436
+fill bds coats in=bd : -160,-480! -70,-480! -84,-400 -76,-320 -98,-240 -84,-140! -160,-140!
+fill bds2 coats in=bd : 20,-260! 44,-210 44,-140! 14,-140! 14,-200!
+fill bdl coatl in=bd : 88,-440! 128,-380 134,-290! 122,-320 106,-396!
+line bdo 2.2 c=ink t=.05,.05 in=bd : 6,-440 10,-300 6,-150
+line bdf 1.8 c=ink t=.3,.6 in=bd : -52,-180 -46,-224 -56,-264
+line bdf2 1.8 c=ink t=.3,.6 in=bd : 84,-176 90,-220 82,-256
+fill bb1 brass w=1.4 c=ink : 26,-372 36,-374 40,-364 32,-357 24,-363
+fill bb2 brass w=1.4 c=ink : 28,-304 38,-306 42,-296 34,-289 26,-295
+fill bb3 brass w=1.4 c=ink : 26,-236 36,-238 40,-228 32,-221 24,-227
+"""
+LEG_F = """
+fill lgl leg w=1.5 c=ink shade=legs,12,-3 : -92,-190! -96,-130 -88,-84! -34,-84! -14,-130 -4,-190!
+fill btl boot w=2 c=ink shade=boots,16,-4 : -86,-96! -34,-96! -32,-52! -24,-30 -26,-8! -60,-4 -98,-8! -100,-30 -88,-52!
+fill bsl ink : -101,-11! -60,-7 -24,-11! -24,0! -101,0!
+fill cfl boot w=1.8 c=ink shade=boots,16,-2 : -92,-104! -60,-97 -28,-104! -29,-82! -60,-76 -91,-82!
+line cl1 1.5 c=ink t=.2,.6 : -84,-54 -66,-48 -50,-52
+"""
 S = Stride(leg=164, hip=176, stride=124, stand=.64, bob=5, heel=16, push=38, lift=9, swing=.42, elbow=.25, back=-.05, width=(98, 78, 50), shoe=1.12, lean=.03, hem=-160, waist=-330, colors=dict(near=('boot', 'boots', 'leg', 'legs'), far=('boots', 'dark', 'legs', 'dark'), strap='boots'))
 Z = .29                                                                                    # his head, against the body
 def arm(k, p, x, y, s, warp=None, **o):
     """Sleeve, cuff and mitten in one: engine/stride.py grows it out of the coat."""
     near = k == 'n'; c = ('coat', 'coats') if near else ('coats', 'coats'); return S.sleeve(k, p, x, y, s, near, shoulder=(-6, -372), upper=82, fore=84, width=(104, 84, 66), on='bd' if near else None, color=c, cuff=c, hand_=('mitten', 'wool', 'wools') if near else ('mitten', 'wools', 'wools'), size=1.0, line='wools', w=2.6, warp=warp, **o)
-def walk(p, x, y, s, turn='harl@90'):
-    """One drawing of him at phase p; turn: the head, as stamp takes it: harl@90 ahead, harl@0 at us, man@f12 as the turn called man acts it."""
+def walk(p, x, y, s, turn='harl@90', arms=None, hold={}, swing={}):
+    """One drawing of him at phase p; turn: the head, as stamp takes it: harl@90 ahead, harl@0 at us, man@f12 as the turn called man acts it;
+    arms: poses for r (the near one) or l instead of the swing of the walk; hold: what is in them, swing: how far that hangs off, in degrees."""
     lean = S.lean(p); dx, dy, nod = S.head(p, 330); q = lambda i, *v: put(i, x, y, s, '', then(*v))
-    far = arm('f', p, x + 14 * s, y, s, lean)
+    P = dict(r=stroll(S, p, True), l=stroll(S, p, False)) | (arms or {}); (far, n1), (n0, near) = (ARMS.draw(k, P[k], 90, x, y, s, on='bd', warp=lean, hold=hold.get(k), swing=swing.get(k, 0)) for k in 'lr'); far = far + n0; near = n1 + near
     sway = S.coat(p, (104, 112)); hd = f'{x + (dx + 6) * s:.2f},{y + (dy - 548) * s:.2f}'
-    return far + S.leg('f', p - .5, x, y - 5 * s, s, False) + S.leg('n', p, x, y, s, True) + [f'      stamp {turn} {hd} {nod - 1:.2f} {Z * s:.4f} only=neck as=h'] + q(BODY, sway, lean) + arm('n', p, x, y, s, lean) + [f'      stamp {turn} {hd} {nod - 1:.2f} {Z * s:.4f} only=face,look,beard,cap as=h']
+    return far + S.leg('f', p - .5, x, y - 5 * s, s, False) + S.leg('n', p, x, y, s, True) + [f'      stamp {turn} {hd} {nod - 1:.2f} {Z * s:.4f} only=neck as=h'] + q(BODY, sway, lean) + [f'      stamp {turn} {hd} {nod - 1:.2f} {Z * s:.4f} only=face,look,beard,cap as=h'] + near
+ARMS = Arms(shoulder=(88, -392, 0), upper=88, fore=84, width=(92, 80, 62), coat=('coat', 'coats'), skin=('wool', 'wools'), mitten=True, size=1.12, line='wools', w=2.6, cuff=30, thick=70, marks=dict(chin=(10, -446, 74)), splay=.12)
+def front(x, y, s, poses, turn='harl@0', nod=0, bob=0, hold={}, swing={}):
+    """Him facing us, with his arms in any pose: engine/arms.py draws them."""
+    p = lambda i, **k: put(i, x, y, s, **k); up = lambda i: put(i, x, y + bob * s, s); b, f = [], []; hd = f'{x:.2f},{y + (bob - 546) * s:.2f}'
+    for k in sorted(poses, key=lambda k: ARMS.joints(k, poses[k], 0)[0][2][2]): i, j = ARMS.draw(k, poses[k], 0, x, y + bob * s, s, on='bd', hold=hold.get(k), swing=swing.get(k, 0)); b += i; f += j
+    far = [re.sub(r'^(\s*\w+ )', r'\1r', l) for l in put(LEG_F, x, y, s, flip=True)]
+    return p(LEG_F) + far + b + [f'      stamp {turn} {hd} {nod:.2f} {Z * s:.4f} only=neck as=h'] + up(BODY_F) + [f'      stamp {turn} {hd} {nod:.2f} {Z * s:.4f} only=face,look,beard,cap as=h'] + f
 def props():
     ln = lambda d: ['  ' + l for l in d.strip().split('\n')]; return [f'color {k} {v}' for k, v in COL.items()] + ['prop harl.front'] + ln(FRONT) + ['prop harl.three'] + ln(THREE) + ['prop harl.side'] + ln(SIDE) + [SOLID]
 def save(name, L, frames, cuts): open(f'art/{name}.keys', 'w').write('\n'.join(L) + '\n'); json.dump(dict(title=name, kind='keys', art=f'art/{name}.keys', fps=24, frames=frames, size=[1920, 1080], cuts=cuts), open(f'shots/{name}.json', 'w'), indent=1)

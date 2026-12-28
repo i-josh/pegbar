@@ -1,0 +1,21 @@
+{
+ "title": "gestures",
+ "kind": "keys",
+ "art": "art/gestures.keys",
+ "fps": 24,
+ "frames": 240,
+ "size": [
+  1920,
+  1080
+ ],
+ "cuts": [
+  {
+   "shot": "her",
+   "from": 0
+  },
+  {
+   "shot": "him",
+   "from": 108
+  }
+ ]
+}
