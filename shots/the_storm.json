@@ -1,0 +1,33 @@
+{
+ "title": "The Storm (study after HERO)",
+ "kind": "keys",
+ "art": "art/storm.keys",
+ "fps": 24,
+ "frames": 218,
+ "size": [
+  1920,
+  804
+ ],
+ "cuts": [
+  {
+   "from": 0,
+   "shot": "turn"
+  },
+  {
+   "from": 47,
+   "shot": "eyes"
+  },
+  {
+   "from": 79,
+   "shot": "wide"
+  },
+  {
+   "from": 109,
+   "shot": "fall"
+  },
+  {
+   "from": 153,
+   "shot": "grief"
+  }
+ ]
+}

@@ -1,7 +1,7 @@
 {
  "title": "About Face",
  "kind": "drawn",
- "set": "garage",
+ "set": "art/garage.set",
  "fps": 24,
  "frames": 358,
  "size": [
@@ -166,9 +166,9 @@
      "f": 242,
      "walk": {
       "to": 13.5,
-      "steps": 12,
-      "step": 9,
-      "swing": 20
+      "steps": 9,
+      "step": 12,
+      "style": "strut"
      }
     }
    ]
@@ -212,13 +212,14 @@
      "f": 146,
      "walk": {
       "to": 14,
-      "steps": 9,
-      "step": 9,
-      "swing": 0,
-      "lean": 1.5
+      "steps": 7,
+      "step": 11.5,
+      "swing": 0
      }
     }
    ]
   }
- }
+ },
+ "mood": "day",
+ "near": 32
 }

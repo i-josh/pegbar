@@ -1,0 +1,21 @@
+{
+ "title": "oriel_walk",
+ "kind": "keys",
+ "art": "art/oriel_walk.keys",
+ "fps": 24,
+ "frames": 192,
+ "size": [
+  1920,
+  1080
+ ],
+ "cuts": [
+  {
+   "shot": "path",
+   "from": 0
+  },
+  {
+   "shot": "next",
+   "from": 96
+  }
+ ]
+}

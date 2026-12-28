@@ -9,12 +9,21 @@ bone handN foreN 156,240 134,230
 bone armF spine 104,190 92,238
 bone foreF armF 92,238 112,250
 bone handF foreF 112,250 124,254
+bone swarmF spine 104,190 94,234
+bone swforeF swarmF 94,234 91,268
+bone swhandF swforeF 91,268 90,283
+bone swarmN spine 176,190 186,234
+bone swforeN swarmN 186,234 189,268
+bone swhandN swforeN 189,268 190,283
 bone legN hip 160,290 161,368
 bone shinN legN 161,368 161,432
 bone footN shinN 161,436 164,458
 bone legF hip 120,290 119,368
 bone shinF legF 119,368 119,432
 bone footF shinF 119,436 116,458
+bone hem spine 140,226 140,276
+bone locks head 140,104 140,168
+bone cord spine 140,190 140,212
 ball face head 140,114 44
 
 part legF skin legF+shinF
@@ -65,14 +74,14 @@ part shortsN navy legN
   line .9 : 142.2,322.6 160,325.4 178.4,322
   line 1.0 hip taper=.1 : 140.6,296 140,284 140,276
 
-part hairback hairD head
+part hairback hairD head+locks
   shape : 92,96! 88.6,120 89,140 85.6,160! 93,165.6 100,164! 104,169 114,168.4 122,160! 158,160! 166,168.4 176,169 180,164! 187,165.6 194.4,160! 191,140 191.4,120 188,96! 140,60!
   shade hair : 84,90! 100,90! 98,120 98,146 101,172! 82,172!
   line .9 color=hairL : 93,112 92.4,134 90.6,152
 
 part hoodback hoodD spine
   shape : 104,176! 106,164 116,156 140,154 164,156 174,164 176,176! 160,186 140,188 120,186
-part hoodie hood spine
+part hoodie hood spine+hem
   shape : 122,172 110,176 103,186 100,204 98.6,232 98.4,262! 99.6,274.6! 118,278 140,279 162,278 180.4,274.6! 181.6,262! 181.4,232 180,204 177,186 170,176 158,172 140,176
   shade hoodD : 160,190! 166,204 168,226 166,248 158,262 140,268 100,270! 96,284! 196,284! 196,172! 164,172!
   shade hoodL : 100,190! 104.6,192 103,212 102.6,236 102.6,262! 94,262! 94,196!
@@ -93,7 +102,7 @@ part hoodfront hood spine
   shade hoodD : 148,178! 162,172 172,160! 182,162! 182,186! 158,198! 128,195! 142,188
   line 1.0 : 117,161.8 122,170 131,176.6
   line 1.0 : 163,161.8 158,170 149,176.6
-part strings - spine ink=0
+part strings - cord ink=0
   line 1.7 taper=.02 color=hoodL : 129,190.6 127.6,201 129,212
   line 1.7 taper=.02 color=hoodL : 151,190.6 152.4,201 151,211
 
@@ -125,7 +134,7 @@ part mouthsmile - face if=mouth:smile ink=0
 part mouthgrin mouth face if=mouth:grin
   shape : 124.6,137.4! 131,140 140,141 149,140 155.4,137.4! 153,143.6 147,148.4 140,149.6 133,148.4 127,143.6
   shade white : 120,134! 160,134! 153.6,142 146,145 140,145.4 134,145 126.4,142!
-part hair hair head
+part hair hair head+locks
   shape : 100.6,140! 94,134 90.4,122 90,102 91.6,82 98,64 110,50.6 126,43.6 142,42 158,44.6 172,52 183,66 188.8,84 190,104 189,122 185.4,134 179.4,140! 178.6,124 178.4,108 176.4,92! 170,90.4 163.4,86.4! 161.4,90.8 152,92 144,86.4! 141.4,91 132,92 123.6,86.6! 121,91 112,92.4 104.6,88.6! 102.4,100 101.4,120
   shade hairD : 158,54! 172,68 178,88 180,108 178.6,142! 196,142! 198,84! 180,48!
   shade hairL : 101,70 109,59.6 121,53.4 135,51.4 148,53 157,58.6 145,57.4 131,57.4 117,61 107,69
@@ -136,28 +145,28 @@ part hair hair head
   line .9 color=hairL : 172,76 175,90 176,102
 
 # ---- her left hand in the pocket, the other on the phone
-part armF hood armF
+part armF hood armF if=armF:pocket|gun
   shape armF+foreF : 118,180 107,182 98,194 91,212 86,230 84.6,242 89,251 100,257 114,261! 121,246! 108,240 111,224 117,204
   shade hoodD armF+foreF : 122,200! 108,206 103,224 100,240 106,252 116,262! 126,256! 126,200!
   shade hoodL armF : 104,182! 95,196 89,214 85,232! 78,232! 88,190!
   line 1.0 armF+foreF : 97,248 96,241 99,234
   line .95 armF : 90,238.6 94.6,240.4 99,238.6
-part pocketF hood spine ink=0
+part pocketF hood spine ink=0 if=armF:pocket|gun
   shape : 110,264.4! 112,250 121,237 132,235.2! 134,258! 130,266!
   line 1.05 taper=.08 : 110,264.6 112,250 121,237 132,235.2
-part phone phone handN
+part phone phone handN if=armN:phone
   shape : 122,212.4! 124.6,210.4! 140.6,209.6! 142.4,211.4! 143.4,246! 141.6,248! 126,248.8! 123.8,246.8!
   shade phoneL : 120,206! 126.4,208! 128,252! 121,252!
   line .8 color=phoneL : 131,213.6 136,213.4
-part armN hood armN+foreN
+part armN hood armN+foreN if=armN:phone
   shape armN : 162,180 173,182 182,194 189,212 194,230 195.4,244 190,255 176,257 172,240 169,224 163,204
   shape armN+foreN : 178,236 166,234 156,230! 152.6,250! 164,256 178,259.4 190,256 195.4,246 193,234
   shade hoodD : 150,248! 164,249.6 176,250 182,244 183,228 178,208 170,192! 196,186! 204,264! 148,264!
   line 1.0 armN+foreN : 174,234 170,224 168,212
   line .95 armN+foreN : 181,249.6 175.6,246.6 173,241
-part cuffN hoodD foreN
+part cuffN hoodD foreN if=armN:phone
   shape : 158,229.4! 150.6,227.4! 147,248.6! 154.6,251.4!
-part handN skin handN
+part handN skin handN if=armN:phone
   shape : 150.4,229! 146,223.6 141.6,219 137.4,218 135.4,221 137.4,226! 131,226.6 126,228.6 125.4,232! 122.6,234 123.4,237.6! 121.8,240.6 125,243.6 134,246 147.4,247.4!
   shade skinD : 152,239! 140,239.6 130,240.6 121,243! 124,251! 151,251!
   line 1.0 : 125.4,232 130,232.8 134,232.2
@@ -166,14 +175,41 @@ part handN skin handN
 
 limb legN shinN footN
 limb legF shinF footF
+# her arms out of the pocket, for running
+part sleeveF hood swarmF+swforeF if=armF:swing
+  shape : 118,180! 107,182 98,191 91,210 85,232 82,250 81.4,267! 90,270 100.4,268.4! 103,253 107.4,237 113,222 120,207
+  shade hoodD : 124,196! 112,206 105,224 99,242 95,256 93,274! 106,274! 126,210!
+  shade hoodL : 104,182! 96,194 91,208 88.6,217! 82,217! 84,204! 92,186!
+  line 1.0 : 98,240.6 94,236.4 91,235
+part swcuffF hoodD swforeF if=armF:swing
+  shape : 81.6,262.6! 81,272! 90,275 100,272.8! 100.8,263.6! 91,266.4
+part swfistF skin swhandF+swforeF if=armF:swing
+  shape swhandF : 83,271.4! 79.6,277 80.4,285 85.6,290 92,290.6 98,286.6 99.8,279 98.4,272!
+  shade skinD swhandF : 94,268! 93,280 96,292! 104,292! 104,268!
+  line 1.0 swhandF : 88,290.4 87.6,285.6 89.4,282
+  line .95 swhandF : 94,289.8 93.8,285 95,282
+take sleeveF flip=140 swap=1 shades=0
+  shade hoodD : 156,196! 168,206 175,224 180,240 182,256 182,274! 202,274! 200,228! 186,180!
+take swcuffF flip=140 swap=1
+part swphone phone swhandN if=armN:swing
+  shape : 180,268! 192,266! 197,300! 185,302.6!
+take swfistF flip=140 swap=1 shades=0
+  shade skinD : 193,268! 192,280 194,292! 206,292! 206,268!
+
+limb swarmN swforeN swhandN
+limb swarmF swforeF swhandF
 limb armN foreN handN
 limb armF foreF handF
 faces left
 knees toward
 ground 140 458
-rest lid=.42 @mouth=flat
+rest lid=.42 @mouth=flat @armF=pocket @armN=phone
 pose carry armN=0 foreN=0 handN=0 spine=0 head=0
 pose text head=0 spine=0 pitch=.16 gx=0 gy=.75 lid=.5
 pose lookup head=2 spine=0 pitch=0 gx=-.2 gy=-.3 lid=.42
 pose gunback spine=0
 pose gunlow spine=0
+
+sway hem .20 .70 7 .04 .14
+sway locks .17 .77 16 .10 .24
+sway cord .22 .80 48 .12 .3

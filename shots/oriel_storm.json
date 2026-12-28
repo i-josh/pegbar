@@ -1,0 +1,21 @@
+{
+ "title": "oriel_storm",
+ "kind": "keys",
+ "art": "art/oriel_storm.keys",
+ "fps": 24,
+ "frames": 144,
+ "size": [
+  1920,
+  1080
+ ],
+ "cuts": [
+  {
+   "shot": "cliff",
+   "from": 0
+  },
+  {
+   "shot": "close",
+   "from": 60
+  }
+ ]
+}

@@ -8,9 +8,14 @@ A pose line (art/fight.poses):   pose NAME [like OTHER] key=value ...
   flip= spin=        the whole body tumbling about the pelvis, forward and sideways
   GR GL=grip[,spread,point,bend]   grip 0 open .. 1 fist, fingers fanned 0..1, first finger left straight 0..1, wrist bent back (degrees)
 A key: {"f": 40, "pose": "cross", "x": .4, "y": 0, "z": 0, "yaw": 0, "ease": "hit", "flip": 0, "side": "swap"}; the pose is reached AT f.
+A key may run instead of pose: {"f": 157, "x": -1.2, "run": {"style": "sprint", "steps": 7, "lean": 30, "hands": "dashA"}} gets from the key before to
+x (and z) on real strides, the same ones the drawn characters use (engine/gait.py: any of its styles, walk to sprint, and any of its numbers).
+"hands" keeps the arms as that pose has them. The strides carry on into the next key, so a blow can come straight off the last step.
+Between standing poses feet never glide: they stay where they are, then step, the one on the way first ("slide": 1 in a key lets them skid; "out" does too).
 ease: glide (default, flowing arcs), hit (speeds up all the way into contact), out (explodes away, then floats), even"""
 import math, functools
 import numpy as np
+from . import gait
 V = lambda *a: np.array(a, float)
 BASE = dict(P=(.9, 0, 0), PR=(0, 0, 0), C=(0, 0, 0), H=(0, 0, 0), RH=(.05, -.5, -.24, 0), LH=(.05, -.5, .24, 0), RF=(0, 0, -.12, 0, 0), LF=(0, 0, .12, 0, 0), flip=(0,), spin=(0,), GR=(1, 0, 0, 0), GL=(1, 0, 0, 0))
 ORDER = [(k, i) for k in BASE for i in range(len(BASE[k]))] + [('x', 0), ('y', 0), ('z', 0), ('yaw', 0)]
@@ -37,28 +42,77 @@ def swap(p):
     q['P'] = m(p['P'], (2,)); q['spin'] = m(p['spin'], (0,))
     for k in ('PR', 'C', 'H'): q[k] = m(p[k], (1, 2))
     return q
+class Shank(gait.Leg):
+    """A fighter's leg as the gait engine wants it: from the side, facing right, in units of 1/PX metre."""
+    def __init__(s, size):
+        l1, l2 = size['thigh'] * PX, size['shin'] * PX; h = (STAND - size['ankle']) * PX; s.l1, s.l2, s.L = l1, l2, l1 + l2; s.hip, s.ank = np.zeros(2), np.array([0., h]); s.side = -1; s.fw = 1; s.toe = None; s.knee = s.bent(s.hip, s.ank); a = size['ankle'] * PX; s.heel, s.ball, s.d = np.array([-.055 * PX, a]), np.array([.10 * PX, a]), np.array([.17 * PX, a]); s.tip = s.ank + s.d
+PX, STAND = 220., .93
+class Run:
+    """Travel from one key to the next on real strides."""
+    def __init__(s, k, t0, t1, row0, row1, lib, size):
+        w = dict(k['run']); s.t0, s.t1, s.a = t0, t1, dict(zip(ORDER, row0)); s.hold = lib[w['hands']] if w.get('hands') else None; s.hold = swap(s.hold) if s.hold and k.get('side') == 'swap' else s.hold; s.to = k.get('to', {})
+        d = np.array([row1[ORDER.index((q, 0))] - s.a[q, 0] for q in 'xz']); s.way = d / max(1e-6, np.hypot(*d)); s.yaw0 = s.a['yaw', 0]; s.yaw = s.yaw0 + (math.degrees(math.atan2(d[1], d[0])) - s.yaw0 + 180) % 360 - 180
+        s.first = 'R' if s.a['RF', 0] <= s.a['LF', 0] else 'L'; w['step'] = (t1 - t0) / w['steps']; leg = Shank(size); s.g = gait.Gait(w, [leg, leg], float(np.hypot(*d)) * PX, 1, go=not w.get('stop')); s.hw = size['hipw']; s.sz = size
+    def __call__(s, t):
+        g = s.g; q = min(max(0., t - s.t0), g.end); a = s.a; out = dict(a); w0 = gait.smooth(q / 5); far = g.body(q) / PX; mid = lambda k, i, v, w=w0: a[k, i] + (v - a[k, i]) * w
+        for i, c in enumerate('xz'): out[c, 0] = a[c, 0] + s.way[i] * far
+        out['y', 0] = a['y', 0] * (1 - w0); out['yaw', 0] = s.yaw0 + (s.yaw - s.yaw0) * w0; hips = {}
+        for m, sd in enumerate((s.first, 'L' if s.first == 'R' else 'R')):
+            sg = -1 if sd == 'R' else 1; o, r, _, down = g.foot(m, q); hips[sd] = g.hipat(m, q) / PX; F = (sd + 'F',); w = gait.smooth((q - g.off[m]) / max(1., g.T[m + 1] - g.off[m])) if m < g.n and q > g.off[m] else 0.; pt = math.radians(r); T = o / PX; an = s.sz['ankle']
+            f, u = (T[0] - (.10 - .10 * math.cos(pt) + an * math.sin(pt)), an - T[1] - (.10 * math.sin(pt) + an * math.cos(pt))) if r > 0 else (T[0] - an * math.sin(pt), an - T[1] - an * math.cos(pt))
+            for i, v in enumerate((f + a[F[0], 0] * (1 - w), max(0., u) + a[F[0], 1] * (1 - w), sg * .055 + (a[F[0], 2] - sg * .055) * (1 - w), r + max(0., a[F[0], 3]) * (1 - w), a[F[0], 4] * (1 - w))): out[F[0], i] = v
+        lean, nod, _, _ = g.torso(q); arc = lambda v: math.degrees(math.asin(max(-.42, min(.42, v / (2 * s.hw))))); tw, rl = arc(hips['R'][0] - hips['L'][0]), arc(hips['L'][1] - hips['R'][1])
+        out['P', 0] = mid('P', 0, STAND - g.hips(q) / PX); out['P', 1] = mid('P', 1, g.sway(q) / PX); out['P', 2] = mid('P', 2, .010 * rl / 10)
+        for k, v in (('PR', (.6 * lean, rl, tw)), ('C', (.4 * lean, -1.2 * rl, -1.7 * tw)), ('H', (nod + .38 * lean, 0, .5 * tw))):
+            for i, x in enumerate(v): out[k, i] = mid(k, i, x)
+        for i in (0,): out['flip', i] = a['flip', i]; out['spin', i] = a['spin', i]
+        for m, sd in enumerate((s.first, 'L' if s.first == 'R' else 'R')):
+            sg = -1 if sd == 'R' else 1; th, bend, _, fw = g.swing(m, q); A, B = math.radians(th), math.radians(th + bend)
+            if s.hold: h = s.hold[sd + 'H']; v = (h[0] + .05 * fw, h[1] + .025 * math.cos(2 * math.pi * g.u(q)), h[2], h[3]); gr = s.hold['G' + sd]
+            else: v = (.29 * math.sin(A) + .26 * math.sin(B) + .06 * fw, -.035 - .29 * math.cos(A) - .26 * math.cos(B), sg * (.235 - .13 * max(0, math.sin(B)) ** 2), 14); gr = BASE['G' + sd]
+            v = s.to.get(sd + 'H', v)
+            for i, x in enumerate(v): out[sd + 'H', i] = mid(sd + 'H', i, x)
+            for i, x in enumerate(gr): out['G' + sd, i] = mid('G' + sd, i, x)
+        return np.array([out[c] for c in ORDER])
 class Track:
     """Every channel of one actor as a smooth function of time."""
-    def __init__(s, keys, fn='art/fight.poses'):
-        lib = poses(fn); s.t, rows, s.ease, s.cut = [], [], [], []; st = dict(x=0, y=0, z=0, yaw=0); s.keys = sorted(keys, key=lambda k: k['f'])
+    def __init__(s, keys, fn='art/fight.poses', size=None):
+        lib = poses(fn); size = size or SIZE; s.runs = {}; s.slide = []; s.t, rows, s.ease, s.cut = [], [], [], []; st = dict(x=0, y=0, z=0, yaw=0); s.keys = sorted(keys, key=lambda k: k['f'])
         for k in s.keys:
+            if 'run' in k:
+                st.update({q: k[q] for q in st if q in k}); r = Run(k, s.t[-1], k['f'], rows[-1], [st.get(c, 0) for c, i in ORDER], lib, size); s.runs[len(rows)] = r; st['yaw'] = r.yaw; rows.append(list(r(k['f']))); s.t.append(k['f']); s.ease.append('glide'); s.cut.append(False); s.slide.append(1); continue
             if k['pose'] not in lib: raise ValueError(f"no pose called {k['pose']}")
             p = lib[k['pose']]; p = swap(p) if k.get('side') == 'swap' else p; p = dict(p); st.update({q: k[q] for q in st if q in k})
             for q in ('flip', 'spin'):
                 if q in k: p[q] = (k[q],)
             for q, v in k.get('to', {}).items(): p[q] = tuple(v) + tuple(p[q][len(v):])
-            rows.append([(p[c][i] if c in BASE else st[c]) for c, i in ORDER]); s.t.append(k['f']); s.ease.append(k.get('ease', 'glide')); s.cut.append(bool(k.get('cut')))
+            rows.append([(p[c][i] if c in BASE else st[c]) for c, i in ORDER]); s.t.append(k['f']); s.ease.append(k.get('ease', 'glide')); s.cut.append(bool(k.get('cut'))); s.slide.append(k.get('slide', k.get('ease') == 'out'))
         s.t = np.array(s.t, float); s.v = np.array(rows, float); n = len(s.t); d = np.zeros_like(s.v); h = np.diff(s.t); dv = np.diff(s.v, axis=0) / np.maximum(h, 1e-6)[:, None]
         for i in range(1, n - 1):                                                       # monotone cubic: flows through in-betweens, stops at extremes
             if s.cut[i] or s.cut[i + 1]: continue
             a, b = dv[i - 1], dv[i]; w1, w2 = 2 * h[i] + h[i - 1], h[i] + 2 * h[i - 1]; ok = a * b > 0; d[i][ok] = (w1 + w2) / (w1 / a[ok] + w2 / b[ok])
+        for i, r in s.runs.items():                                                     # come out of a run at the speed of the run
+            if i < n - 1 and not s.cut[i + 1]: v = (r(r.t1) - r(r.t1 - .5)) / .5; k = 3 * dv[i]; d[i] = np.where(v * dv[i] > 0, np.sign(v) * np.minimum(abs(v), abs(k)), 0)
         s.d = d; s.hits = [k['f'] for k in s.keys if 'hit' in k]; s.sim = None; s.lead = np.array([AHEAD.get(c, 0) for c, _ in ORDER])
     def at(s, t):
         """The pose at a moment, with follow-through and breath. Blows still land exactly: near a hit the written pose rules."""
-        x = s.raw(t); w = min([1.] + [abs(t - h) for h in s.hits]) if s.hits else 1.; near = min([9.] + [abs(t - h) for h in s.hits]); w = min(1, max(0, (near - .6) / 3.4)); w = w * w * (3 - 2 * w)
+        x = s.steps(t, s.raw(t)); w = min([1.] + [abs(t - h) for h in s.hits]) if s.hits else 1.; near = min([9.] + [abs(t - h) for h in s.hits]); w = min(1, max(0, (near - .6) / 3.4)); w = w * w * (3 - 2 * w)
         if w <= 0: return x
         if s.sim is None: s.settle()
         i = (t - s.t[0]) * 4; j = int(max(0, min(len(s.sim) - 1, i))); q = s.sim[j] if j + 1 >= len(s.sim) or s.broken[j + 1] else s.sim[j] + (s.sim[j + 1] - s.sim[j]) * min(1, max(0, i - j)); return x + (q - x * s.soft) * w
+    def steps(s, t, x):
+        """Feet on the floor stay put until it is their turn to step."""
+        i = int(np.searchsorted(s.t, t, 'right')) - 1; n = len(s.t)
+        if i < 0 or i >= n - 1 or s.cut[i + 1] or i + 1 in s.runs or s.slide[i + 1] or t <= s.t[i]: return x
+        C = {c: j for j, c in enumerate(ORDER)}; a, b = s.v[i], s.v[i + 1]
+        if max(a[C['y', 0]], b[C['y', 0]]) > .02 or any(abs(v[C[q, 0]] % 360) > 1 for v in (a, b) for q in ('flip', 'spin')) or abs(b[C['yaw', 0]] - a[C['yaw', 0]]) > 100: return x
+        def spot(v, F): y = math.radians(v[C['yaw', 0]]); f, l = v[C[F, 0]], v[C[F, 2]]; return np.array([v[C['x', 0]] + f * math.cos(y) + l * math.sin(y), v[C['z', 0]] + f * math.sin(y) - l * math.cos(y)])
+        h = s.t[i + 1] - s.t[i]; u = (t - s.t[i]) / h; A, B = {F: spot(a, F) for F in ('RF', 'LF')}, {F: spot(b, F) for F in ('RF', 'LF')}; D = {F: float(np.hypot(*(B[F] - A[F]))) for F in A}; go = sum(B[F] - A[F] for F in A); lead = max(A, key=lambda F: A[F] @ go) if np.hypot(*go) > .02 else max(D, key=D.get); both = min(D.values()) > .05; x = x.copy(); y = math.radians(x[C['yaw', 0]]); O = np.array([x[C['x', 0]], x[C['z', 0]]])
+        for F in A:
+            if max(a[C[F, 1]], b[C[F, 1]]) > .30: continue                                    # a kick is not a step
+            z0, z1 = (0, .62) if F == lead else (.38, 1); z0, z1 = (z0, z1) if both else (max(.05, .5 - 5 / h), min(.95, .5 + 5 / h)); z = min(1, max(0, (u - z0) / (z1 - z0))); e = z * z * (3 - 2 * z); p = A[F] + (B[F] - A[F]) * e - O; air = math.sin(math.pi * z)
+            x[C[F, 0]] = p[0] * math.cos(y) + p[1] * math.sin(y); x[C[F, 2]] = p[0] * math.sin(y) - p[1] * math.cos(y); x[C[F, 1]] = a[C[F, 1]] + (b[C[F, 1]] - a[C[F, 1]]) * e + min(.11, .32 * D[F]) * air; x[C[F, 3]] = a[C[F, 3]] + (b[C[F, 3]] - a[C[F, 3]]) * e + min(26, 90 * D[F]) * air * (1 - z)
+        return x
     def settle(s):
         T = np.arange(s.t[0], s.t[-1] + 1, .25); X = np.array([s.raw(min(t + .9, s.t[-1])) for t in T]); s.soft = np.array([1. if c in LOOSE else 0. for c, _ in ORDER]); w, z = (np.array([LOOSE.get(c, (1, 1))[i] for c, _ in ORDER]) for i in (0, 1)); cuts = {round((t - s.t[0]) * 4) for t, c in zip(s.t, s.cut) if c}
         s.broken = np.zeros(len(T), bool); x = X[0].copy(); v = np.zeros_like(x); out = np.zeros_like(X); col = {c: i for i, c in enumerate(ORDER)}
@@ -68,7 +122,10 @@ class Track:
             for k, a in ((('C', 0), -1.3 * b), (('H', 0), .8 * c), (('RH', 1), .010 * c), (('LH', 1), .012 * math.sin(t * .20 - 1.0)), (('P', 0), 0)): out[i, col[k]] += a if k[0] != 'P' else 0
         s.sim = out
     def raw(s, t):
-        T = np.clip(np.full(len(ORDER), t, float) + s.lead, s.t[0], s.t[-1]); out = np.zeros(len(ORDER)); k = max(0, int(np.searchsorted(s.t, t, 'right')) - 1)
+        for r in s.runs.values():
+            if r.t0 < t <= r.t1: return r(t)
+        near = min([1.] + [(r.t0 - t if t <= r.t0 else t - r.t1) / 3 for r in s.runs.values()])       # nothing leads or trails across the edge of a run
+        T = np.clip(np.full(len(ORDER), t, float) + s.lead * max(0., near), s.t[0], s.t[-1]); out = np.zeros(len(ORDER)); k = max(0, int(np.searchsorted(s.t, t, 'right')) - 1)
         nxt = next((i for i in range(k + 1, len(s.t)) if s.cut[i]), None)
         if nxt is not None: T = np.minimum(T, s.t[nxt] - 1.001)
         if s.cut[k]: T = np.maximum(T, s.t[k])

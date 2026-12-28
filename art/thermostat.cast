@@ -1,0 +1,237 @@
+# Thermostat: an original gag in the manner of prime-time American sitcom cartoons. The family is Pegbar's own.
+size 1280 720
+look clean 1.9
+color ink 1d1512
+color white fefefc
+color skin f7cda6
+color skinS e6b48b
+color hairD 7a5236
+color stache 6b452c
+color cardi c98a3a
+color cardiS a96f2b
+color shirt f4f6f4
+color tie 8f3b3a
+color slacks 8a8063
+color slacksS 756c53
+color slip 7a4231
+color sock e9e6da
+color wool d7604f
+color woolS b94b3d
+color hairT a4522d
+color hairTS 8a4123
+color hood 8a74b8
+color hoodS 6f5b9b
+color pj 4d5672
+color pjS 3e465f
+color bunny f2c3cf
+color bunnyS dfa3b3
+color teeth fefefa
+color lip c96f66
+
+prop dadhead
+  fill neck skin g=neck w=0 : -24,24! -30,-20! 46,-40! 40,22! 14,36!
+  fill skull skin g=head : -40,2! -50,-34 -58,-78 -58,-124 -40,-160 -4,-178 32,-172 56,-146 64,-112 74,-78 88,-44 86,-12 62,10 26,18 -12,12
+  fill horse hairD g=head : -44,-36! -62,-46 -76,-74 -78,-108 -66,-140 -50,-150! -42,-132 -45,-112 -37,-100! -38,-70!
+  fill comb hairD g=head : -68,-132! -62,-164 -34,-187 4,-193 36,-184 56,-164! 38,-172 18,-172! 22,-166 8,-166! -14,-164 -34,-150 -48,-128!
+  line cm1 .75 g=head : -56,-142 -34,-172 4,-182 34,-177
+  line cm2 .75 g=head : -50,-136 -28,-164 0,-173
+  fill ear skin g=ear : -36,-104! -26,-114 -10,-108 -8,-90 -18,-76 -34,-74 -40,-82!
+  line earl .8 g=ear : -30,-100 -20,-103 -16,-94 -25,-86
+  dot eyeR white 50,-112 20,22 g=head
+  dot eyeL white 10,-112 22,23 g=head
+  dot pupR ink 58,-107 4,4.4 in=eyeR g=pup w=0
+  dot pupL ink 19,-107 4,4.4 in=eyeL g=pup w=0
+  fill lidR skin in=eyeR g=lid : 24,-150! 80,-150! 80,-116! 24,-116!
+  fill lidL skin in=eyeL g=lid : -20,-150! 40,-150! 40,-116! -20,-116!
+  fill browR hairD g=browR : 38,-143! 50,-153 66,-150 72,-140! 56,-144
+  fill browL hairD g=browL : -14,-139! 0,-153 20,-153 30,-142! 10,-145
+  line lip 1 g=mouth : 32,-22 48,-18 66,-22
+  line chin .9 g=mouth : 38,-6 50,-3 60,-7
+  fill stache stache g=stache : 34,-66! 56,-72 80,-64 98,-46 100,-32 88,-32! 70,-40 54,-36 40,-34 20,-24 4,-30 4,-42 16,-58
+  line st1 .7 g=stache : 24,-44 32,-40
+  line st2 .7 g=stache : 78,-50 84,-45
+  fill nose skin g=nose w=0 : 41,-97! 60,-100 82,-93 92,-74 82,-59 62,-55 49,-60 46,-72!
+  line nosel 1 g=nose : 41,-97 60,-100 82,-93 92,-75 82,-59 62,-55 49,-60 46,-70
+prop dadsmug like dadhead
+  fill lidR skin in=eyeR g=lid : 24,-150! 80,-150! 80,-100! 24,-100!
+  fill lidL skin in=eyeL g=lid : -20,-150! 40,-150! 40,-100! -20,-100!
+  line lip 1 g=mouth : 22,-26 44,-14 74,-26
+  move browL 0,2
+  move browR 0,-4 -4
+prop dadshut like dadhead
+  fill lidR skin in=eyeR g=lid : 24,-150! 80,-150! 80,-90! 50,-86 24,-90!
+  fill lidL skin in=eyeL g=lid : -20,-150! 40,-150! 40,-90! 10,-86 -20,-90!
+prop dadwide like dadhead
+  dot eyeR white 52,-114 23,26 g=head
+  dot eyeL white 7,-114 25,27 g=head
+  dot pupR ink 51,-113 2.8,3 in=eyeR g=pup w=0
+  dot pupL ink 9,-113 2.8,3 in=eyeL g=pup w=0
+  fill lidR skin in=eyeR g=lid : 24,-170! 80,-170! 80,-146! 24,-146!
+  fill lidL skin in=eyeL g=lid : -22,-170! 40,-170! 40,-146! -22,-146!
+  move browL -2,-15 -6
+  move browR 2,-15 6
+  move ear -2,-8 -10
+  move stache 0,-4
+prop dadglare like dadhead
+  dot pupR ink 62,-105 3.8,4.2 in=eyeR g=pup w=0
+  dot pupL ink 23,-105 3.8,4.2 in=eyeL g=pup w=0
+  fill lidR skin in=eyeR g=lid : 24,-160! 80,-160! 80,-128! 24,-108!
+  fill lidL skin in=eyeL g=lid : -20,-160! 40,-160! 40,-106! -20,-126!
+  fill browR hairD g=browR : 34,-122! 48,-138 66,-144 78,-140! 58,-130
+  fill browL hairD g=browL : -20,-140! -4,-150 18,-142 32,-122! 10,-130
+  line crease .8 g=browL : 31,-134 34,-142
+  line lip 1 g=mouth : 34,-18 48,-22 64,-17
+
+prop dadtorso
+  fill torso cardi g=body : -38,2! -72,12 -98,36 -110,84 -112,160 -104,250! 108,250! 122,190 118,128 96,66 74,24 36,2!
+  fill shirt shirt in=torso g=body : -10,-10! 40,-10! 74,60 96,130 100,190 92,260! 30,260! 36,180 24,100 2,40!
+  fill tie tie in=torso g=body : 20,34! 36,32! 42,50! 66,130 70,176! 54,196! 42,172! 34,110 26,52!
+  line tk .9 g=body : 26,52 34,54 42,50
+  line band1 .9 in=torso g=body : -24,12 -8,60 10,120 20,190 16,260
+  dot b1 slip 8,150 5,5 g=body w=.8
+  dot b2 slip 13,204 5,5 g=body w=.8
+prop dadcollar
+  fill colB white g=body : 40,2! 62,-2! 66,26! 46,44! 34,34!
+  fill colA white g=body : -34,8! -14,2! 32,34! 14,60! -26,28!
+prop daddown
+  limb arm cardi -74,54 -90,142 -74,226 66,52,40 on=torso g=arm
+  fill rib cardiS at=arm over=1 g=arm : -16,-21! 3,-21! 3,21! -16,21!
+prop dadfar
+  limb armB cardiS 70,50 100,130 92,206 56,48,38 g=armB
+  fill ribB cardiS at=armB over=1 g=armB : -16,-20! 3,-20! 3,20! -16,20!
+
+prop teenhead
+  fill hairB hairTS g=head : 14,-120! 44,-110 54,-76 52,-36 60,-6 54,14! 34,8 24,-20!
+  fill nk skin g=neck : -14,14! -15,-24! 14,-22! 13,12! 0,20!
+  fill skull skin g=head : -30,-22! -40,-50 -40,-86 -24,-114 6,-122 34,-110 44,-82 44,-56 36,-30 20,-13 4,-10 -14,-14
+  dot eyeR white 34,-74 14.5,17 g=head
+  dot eyeL white 3,-74 16,17.5 g=head
+  dot pupR ink 39,-71 3,3.3 in=eyeR g=pup w=0
+  dot pupL ink 9,-71 3,3.3 in=eyeL g=pup w=0
+  fill lidR skin in=eyeR g=lid : 14,-110! 56,-110! 56,-83! 14,-83!
+  fill lidL skin in=eyeL g=lid : -20,-110! 26,-110! 26,-83! -20,-83!
+  line lash1 1 g=lid : -13,-81 -20,-86
+  line lash2 1 g=lid : -14,-77 -21,-79
+  fill hairF hairT g=head : -20,-112! -34,-92 -36,-64 -34,-30 -38,0 -28,24 -36,42! -54,38 -66,24 -64,0! -66,-40 -60,-90 -40,-116!
+  line hl1 .8 g=head c=hairTS : -48,-90 -52,-50 -50,-8 -44,22
+  fill fringe hairT g=head : -42,-92! -30,-116 0,-122 40,-116 47,-90! 38,-104 24,-108! 8,-99 -14,-97 -32,-76!
+  line browR 1.5 g=browR c=hairTS : 26,-95 35,-99 45,-94
+  line browL 1.5 g=browL c=hairTS : -12,-93 1,-99 14,-96
+  fill cap wool g=head : -47,-98! -50,-130 -28,-156 6,-162 36,-148 50,-124 50,-98!
+  line cp1 .7 g=head c=woolS : -26,-106 -24,-134 -10,-156
+  line cp2 .7 g=head c=woolS : 4,-110 6,-136 4,-160
+  line cp3 .7 g=head c=woolS : 32,-106 28,-134 16,-156
+  fill pom wool g=head : -12,-160 -18,-172 -8,-182 6,-184 18,-176 18,-164 6,-156
+  fill capb woolS g=head : -52,-112! -26,-119 4,-121 34,-117 54,-108! 55,-92! 34,-102 4,-106 -26,-103 -52,-95!
+  move cap,pom,capb,cp1,cp2,cp3 0,-9
+  line nose 1 g=nose : 24,-62 33,-55 23,-50
+  line mouth 1 g=mouth : 12,-31 22,-34 32,-30
+prop teenchat like teenhead
+  drop mouth
+  fill mouthF teeth g=mouth : 8,-38! 22,-41 36,-37! 35,-26 22,-24 9,-27!
+  line tooth .7 g=mouth : 9,-32 22,-32 36,-31
+  move browL 0,-3 10
+  move browR 0,-3 -10
+prop teenback like teenchat
+  dot pupR ink 25,-73 3,3.3 in=eyeR g=pup w=0
+  dot pupL ink -7,-73 3,3.3 in=eyeL g=pup w=0
+prop teenjoy like teenhead
+  fill lidR skin in=eyeR g=lid : 14,-110! 56,-110! 56,-66! 34,-61 14,-66!
+  fill lidL skin in=eyeL g=lid : -20,-110! 26,-110! 26,-66! 3,-60 -20,-66!
+  line mouth 1 g=mouth : 4,-38 20,-26 38,-38
+  move browL 0,-3
+  move browR 0,-3
+prop teenblink like teenhead
+  fill lidR skin in=eyeR g=lid : 14,-110! 56,-110! 56,-62! 34,-58 14,-62!
+  fill lidL skin in=eyeL g=lid : -20,-110! 26,-110! 26,-62! 3,-57 -20,-62!
+prop teenfear like teenhead
+  dot eyeR white 35,-76 16.5,20 g=head
+  dot eyeL white 1,-76 18.5,20.5 g=head
+  dot pupR ink 34,-75 2.1,2.3 in=eyeR g=pup w=0
+  dot pupL ink 2,-75 2.1,2.3 in=eyeL g=pup w=0
+  fill lidR skin in=eyeR g=lid : 14,-120! 56,-120! 56,-99! 14,-99!
+  fill lidL skin in=eyeL g=lid : -20,-120! 26,-120! 26,-99! -20,-99!
+  move browL 0,-5
+  move browR 0,-5
+  line mouth 1 g=mouth : 14,-30 22,-32 30,-30
+prop teensorry like teenhead
+  dot pupR ink 40,-81 3,3.3 in=eyeR g=pup w=0
+  dot pupL ink 9,-81 3,3.3 in=eyeL g=pup w=0
+  fill lidR skin in=eyeR g=lid : 14,-120! 56,-120! 56,-90! 14,-90!
+  fill lidL skin in=eyeL g=lid : -20,-120! 26,-120! 26,-90! -20,-90!
+  drop mouth
+  fill mouthF teeth g=mouth : 0,-41! 20,-37 42,-43! 39,-27 22,-21 5,-27!
+  line tooth .7 g=mouth : 3,-34 21,-30 41,-35
+  line mk .8 g=mouth : -3,-44 0,-40
+  move browL 0,-3 -12
+  move browR 0,-2 14
+prop teendead like teenhead
+  dot pupR ink 35,-68 3,3.3 in=eyeR g=pup w=0
+  dot pupL ink 4,-68 3,3.3 in=eyeL g=pup w=0
+  fill lidR skin in=eyeR g=lid : 14,-110! 56,-110! 56,-74! 14,-74!
+  fill lidL skin in=eyeL g=lid : -20,-110! 26,-110! 26,-74! -20,-74!
+  move browL 0,3
+  move browR 0,3
+
+prop teentorso
+  fill torso hood g=up : -22,0! -42,8 -52,30 -50,80 -52,128! 38,128! 38,84 38,34 28,8 18,0!
+  fill pocket hood in=torso g=up w=.8 : -16,84! 20,84! 30,118! -24,118!
+  fill hem hoodS g=up : -53,122! 39,122! 38,140! -51,140!
+prop teenhood
+  fill hoodn hoodS g=up : -36,14! -40,-4 -22,-18 0,-14 22,-14 32,2 20,20! 6,28 -14,26
+  line str1 .9 g=up c=white : 0,24 1,42 -2,58
+  line str2 .9 g=up c=white : 13,22 16,40 14,54
+
+prop relaxed
+  fill hand skin at=arm g=hand : -14,-12! 4,-13 14,-17 24,-25 33,-30 39,-27 37,-20 31,-13 28,-8! 40,-10 54,-8 63,-3 64,3 59,6! 64,8 63,14 56,15! 58,19 53,22 45,21! 44,25 36,26 24,21 10,14 -14,12!
+  line f1 .8 at=arm g=hand : 59,6 50,4 42,2
+  line f2 .8 at=arm g=hand : 56,15 48,13 41,10
+  line f3 .8 at=arm g=hand : 45,21 39,18
+prop fist
+  fill hand skin at=arm g=hand : -14,-12! 6,-14 18,-21 32,-23 43,-18 47,-9! 51,-4 50,2 47,4! 50,9 48,14 44,15! 45,20 40,24 32,23 18,20 6,14 -14,12!
+  line f1 .8 at=arm g=hand : 47,-9 38,-9 31,-7
+  line f2 .8 at=arm g=hand : 47,4 39,4 32,5
+  line f3 .8 at=arm g=hand : 44,15 37,14 32,14
+  line thumb 1 at=arm g=hand : 10,-3 20,-9 31,-7 35,0 30,5 21,3
+prop point
+  fill hand skin at=arm g=hand : -14,-12! 6,-14 18,-20 32,-20 48,-19 66,-19 73,-15 72,-10 64,-8 47,-7! 51,-3 50,3 46,5! 49,10 46,15 42,15! 42,20 36,23 28,22 16,19 6,14 -14,12!
+  line f1 .8 at=arm g=hand : 47,-7 38,-6 31,-5
+  line f2 .8 at=arm g=hand : 46,5 38,5 32,5
+  line f3 .8 at=arm g=hand : 42,15 35,14 31,14
+  line thumb 1 at=arm g=hand : 8,-6 18,-13 29,-10 36,-3 34,4 28,5 22,1 14,3
+prop spread
+  fill hand skin at=arm g=hand : -14,-12! 4,-14 12,-22 17,-36 24,-42 30,-38 29,-28 28,-18! 40,-24 56,-32 64,-30 63,-23 52,-15 42,-9! 56,-10 70,-9 75,-4 70,1 56,2 43,2! 55,6 66,12 67,18 60,20 48,16 37,12! 43,19 47,26 43,31 36,29 26,20 10,14 -14,12!
+prop relaxedB
+  fill handB skin at=armB g=handB : -14,-12! 4,-13 14,-17 24,-25 33,-30 39,-27 37,-20 31,-13 28,-8! 40,-10 54,-8 63,-3 64,3 59,6! 64,8 63,14 56,15! 58,19 53,22 45,21! 44,25 36,26 24,21 10,14 -14,12!
+  line f1B .8 at=armB g=handB : 59,6 50,4 42,2
+  line f2B .8 at=armB g=handB : 56,15 48,13 41,10
+  line f3B .8 at=armB g=handB : 45,21 39,18
+prop fistB
+  fill handB skin at=armB g=handB : -14,-12! 6,-14 18,-21 32,-23 43,-18 47,-9! 51,-4 50,2 47,4! 50,9 48,14 44,15! 45,20 40,24 32,23 18,20 6,14 -14,12!
+  line f1B .8 at=armB g=handB : 47,-9 38,-9 31,-7
+  line f2B .8 at=armB g=handB : 47,4 39,4 32,5
+  line f3B .8 at=armB g=handB : 44,15 37,14 32,14
+  line thumbB 1 at=armB g=handB : 10,-3 20,-9 31,-7 35,0 30,5 21,3
+prop pointB
+  fill handB skin at=armB g=handB : -14,-12! 6,-14 18,-20 32,-20 48,-19 66,-19 73,-15 72,-10 64,-8 47,-7! 51,-3 50,3 46,5! 49,10 46,15 42,15! 42,20 36,23 28,22 16,19 6,14 -14,12!
+  line f1B .8 at=armB g=handB : 47,-7 38,-6 31,-5
+  line f2B .8 at=armB g=handB : 46,5 38,5 32,5
+  line f3B .8 at=armB g=handB : 42,15 35,14 31,14
+  line thumbB 1 at=armB g=handB : 8,-6 18,-13 29,-10 36,-3 34,4 28,5 22,1 14,3
+prop spreadB
+  fill handB skin at=armB g=handB : -14,-12! 4,-14 12,-22 17,-36 24,-42 30,-38 29,-28 28,-18! 40,-24 56,-32 64,-30 63,-23 52,-15 42,-9! 56,-10 70,-9 75,-4 70,1 56,2 43,2! 55,6 66,12 67,18 60,20 48,16 37,12! 43,19 47,26 43,31 36,29 26,20 10,14 -14,12!
+prop feet
+  fill footB bunnyS at=legB g=lb : -4,14! 0,-10! 8,-26 16,-40 24,-38 28,-20 28,12! 12,18!
+prop feetA
+  fill foot bunny at=leg g=lf : -4,14! 0,-10! 8,-26 16,-40 24,-38 28,-20 28,12! 12,18!
+
+prop teenfront like teenblink
+  move eyeR,lidR -17,0
+  move eyeL,lidL -19,0
+  fill lidR skin in=eyeR g=lid : -6,-110! 36,-110! 36,-62! 17,-58 -6,-62!
+  fill lidL skin in=eyeL g=lid : -40,-110! 6,-110! 6,-62! -16,-57 -40,-62!
+  fill skull skin g=head : -26,-22! -42,-50 -44,-86 -24,-114 0,-122 26,-112 44,-84 42,-50 28,-24 12,-11 0,-9 -12,-12
+  move browR -18,0
+  move browL -18,0
+  line nose 1 g=nose : 0,-60 5,-54 -3,-51
+  move mouth -20,0

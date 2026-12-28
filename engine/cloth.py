@@ -42,6 +42,8 @@ def simulate(solve_at, frames, specs, D, wind, cuts=(), sub=4, floor=0.012):
                 b = N[:, 3:] - N[:, :-3]; m = np.linalg.norm(b, axis=-1, keepdims=True) + 1e-9; s = np.minimum(0, 1 - 3 * Lk * spec.get('stiff', .72) * .88 / m) * .3; N[:, :-3] += b * s; N[:, 3:] -= b * s; N[:, 0] = A
                 for a, b_, r in [(S['J'][i], S['J'][j], r) for i, j, r in LIMBS] + ([(S['J']['head'], S['J']['head'] + 1e-3, .175)] if spec['from'] == 'neck' else []):                                  # keep out of the body
                     ab = b_ - a; t_ = np.clip(((N - a) @ ab) / (ab @ ab), 0, 1)[..., None]; q = N - (a + ab * t_); m = np.linalg.norm(q, axis=-1, keepdims=True) + 1e-9; push = np.maximum(0, r - m) * .95; push[:, 0] = 0; N += q / m * push
+                if spec['from'] == 'neck' and S['R']['chest'][1][1] > .4:                    # a scarf thrown forward by a sudden stop slides off behind the shoulders; it does not wrap the head
+                    F, U = S['R']['chest'][0], S['R']['chest'][1]; q = N - S['J']['top']; over = np.maximum(0, q @ U - .04 - .8 * np.maximum(0, -(q @ F) - .06))[..., None]; over[:, 0] = 0; N -= (U * .5 + F * .5) * over * .5
                 N[..., 1] = np.maximum(N[..., 1], floor); N[:, 0] = A
             B = N.copy()
             for i in range(1, n + 1): d = N[:, i] - N[:, i - 1]; m = np.linalg.norm(d, axis=-1, keepdims=True) + 1e-9; N[:, i] = N[:, i - 1] + d * np.minimum(1, 1.06 * L / m)      # cloth does not stretch, however fast the body goes

@@ -26,6 +26,9 @@ its shadows, and moves it with bones. At rest it reproduces the drawing exactly;
   follow BONE STIFF DAMP GAIN       a wrist or fingers: left behind when the limb swings, and swings past when it stops
   limb UPPER LOWER END              a chain the engine can plant on a target; END keeps its own angle
   spring BONE STIFF DAMP GAIN       trails the motion of what carries it
+  sway BONE STIFF DAMP MAX STRETCH [AIR]    hair, a shirt tail, strings: a weight on the end of BONE that is left behind when the body moves,
+                                    bounces and turns, and swings on when it stops. At most MAX degrees; STRETCH is how much longer or shorter it
+                                    gets; AIR is how much of plain travel it feels. Give the hanging shapes the chain "spine+hem"
   faces left|right                  the way the drawing looks; the engine mirrors it for the other way
   knees toward                      front and back views: a bent leg gets shorter instead of folding sideways
   ground X Y                        the point of the drawing that stands on the floor
@@ -60,7 +63,7 @@ def lifted(art, b, r, extra=0):
     c, k, R = art.girdles[b]; v = art.bones[b][1] - c; e = max(0, swung(art, b, r) - 20); q = math.radians(k * e * e / (e + 25) + extra) * (1 if v[0] < 0 else -1); return np.array([v[0] * math.cos(q) - v[1] * math.sin(q), v[0] * math.sin(q) + v[1] * math.cos(q)]) - v
 class Art:
     def __init__(s, fn):
-        s.colors, s.bones, s.balls, s.parts, s.size, s.ink = {}, {}, {}, [], (0, 0), ('#120b0c', 1.3); s.limbs, s.springs, s.poses, s.ground, s.faces = [], {}, {'rest': {}}, (0, 0), 'right'; s.knees = 'across'; s.src, s.dir = None, os.path.dirname(fn); s.rubber = set(); s.noodles, s.nib, s.wash = {}, None, 0; s.girdles, s.elbows, s.rolls, s.follow = {}, {}, {}, {}
+        s.colors, s.bones, s.balls, s.parts, s.size, s.ink = {}, {}, {}, [], (0, 0), ('#120b0c', 1.3); s.sways = {}; s.limbs, s.springs, s.poses, s.ground, s.faces = [], {}, {'rest': {}}, (0, 0), 'right'; s.knees = 'across'; s.src, s.dir = None, os.path.dirname(fn); s.rubber = set(); s.noodles, s.nib, s.wash = {}, None, 0; s.girdles, s.elbows, s.rolls, s.follow = {}, {}, {}, {}
         for n, raw in enumerate(open(fn), 1):
             L = raw.split('#', 1)[0].strip() if raw.lstrip().startswith('#') else raw.strip()
             if not L: continue
@@ -105,6 +108,7 @@ class Art:
         elif k == 'nib': s.nib = tuple(map(float, a)) + (0.,) * (3 - len(a))
         elif k == 'wash': s.wash = float(a[0])
         elif k == 'limb': s.limbs.append(tuple(a[:3]))
+        elif k == 'sway': s.sways[a[0]] = tuple(map(float, a[1:6])) + (.25,) * (6 - len(a))
         elif k == 'spring': s.springs[a[0]] = tuple(map(float, a[1:4]))
         elif k == 'faces': s.faces = a[0]
         elif k == 'knees': s.knees = a[0]
@@ -140,8 +144,8 @@ def view(fn, name):
 
 class Pose:
     """rot: bone -> radians. move: bone -> (dx, dy). size: bone -> (along, across). turn, pitch: heads. swap: slot -> drawing."""
-    def __init__(s, art, rot={}, move={}, size={}, turn=0, pitch=0, swap={}, lid=0, gaze=(0, 0), eyes={}, nudge={}, tube={}, seed=0, lift={}, roll={}):
-        s.art, s.turn, s.pitch, s.swap, s.lid, s.gaze, s.eyes, s.M = art, turn, pitch, swap, lid, gaze, eyes, {}; s.nudge, s.tube, s.seed, s.stiff = nudge, tube, seed, {}; s.rot = rot; s.pull = []
+    def __init__(s, art, rot={}, move={}, size={}, turn=0, pitch=0, swap={}, lid=0, gaze=(0, 0), eyes={}, nudge={}, tube={}, seed=0, lift={}, roll={}, loose=(), fore=None):
+        s.art, s.turn, s.pitch, s.swap, s.lid, s.gaze, s.eyes, s.M = art, turn, pitch, swap, lid, gaze, eyes, {}; s.nudge, s.tube, s.seed, s.stiff = nudge, tube, seed, {}; s.rot = rot; s.fore = fore; s.pull = []; s.rub = art.rubber | set(loose)
         for b in art.girdles:                                                           # the shoulder comes up with the arm
             q = lift[b] if b in lift else lifted(art, b, rot.get(b, 0)); m = move.get(b, (0, 0)); move = {**move, b: (m[0] + q[0], m[1] + q[1])}; s.pull.append((art.bones[b][0], art.bones[b][1], q, art.girdles[b][2]))
         for slot, (b, L) in art.rolls.items():                                          # the forearm's twist chooses the hand
@@ -153,9 +157,9 @@ class Pose:
         th = math.atan2(*(b - a)[::-1]); r = rot.get(n, 0); sx, sy = size.get(n, (1, 1)); m = move.get(n, (0, 0))
         R = lambda t: np.array([[math.cos(t), -math.sin(t), 0], [math.sin(t), math.cos(t), 0], [0, 0, 1]]); T = lambda x, y: np.array([[1, 0, x], [0, 1, y], [0, 0, 1.]])
         D = T(a[0] + m[0], a[1] + m[1]) @ R(r + th); U = R(-th) @ T(-a[0], -a[1])
-        if par in s.art.rubber: P = s.stiff[par]
+        if par in s.rub: P = s.stiff[par]
         s.M[n] = P @ D @ np.diag([sx, sy, 1]) @ U
-        if n in s.art.rubber: Q = P @ D @ U; e = np.array([*b, 1.]); s.stiff[n] = T(*((s.M[n] - Q) @ e)[:2]) @ Q
+        if n in s.rub: Q = P @ D @ U; e = np.array([*b, 1.]); s.stiff[n] = T(*((s.M[n] - Q) @ e)[:2]) @ Q
         return s.M[n]
     def at(s, n, p): return (s.M[n] @ np.array([p[0], p[1], 1.]))[:2]
     def slide(s, name, P):
@@ -173,7 +177,7 @@ class Pose:
         H = np.hstack([P, np.ones((len(P), 1))]); out = (H @ s.M[ch[0]].T)[:, :2]
         for a, b in zip(ch, ch[1:]):                                                    # the joint: a soft hand-over across the bisector of the two bones
             A, B = s.art.bones[a], s.art.bones[b]; J = B[1]; d1 = J - A[1]; d2 = B[2] - J; n1, n2 = np.hypot(*d1), np.hypot(*d2); d = d1 / n1 + d2 / n2
-            if np.hypot(*d) < 1e-3: d = d2
+            if np.hypot(*d) < .35: d = d2                                              # what hangs back down from where its bone began: hair, a shirt tail
             d = d / np.hypot(*d); pt, soft = s.art.elbows.get(b, (0, .30)); w = soft * min(n1, n2); t = np.clip(((P - J) @ d) / (2 * w) + .5, 0, 1); t = (t * t * (3 - 2 * t))[:, None]
             Ma, Mb = s.M[a], s.M[b]; ph = math.atan2(Mb[1, 0], Mb[0, 0]) - math.atan2(Ma[1, 0], Ma[0, 0]); ph = (ph + math.pi) % (2 * math.pi) - math.pi; Q = (H @ Mb.T)[:, :2]
             if abs(ph) < 1e-6: out = out * (1 - t) + Q * t; continue
@@ -282,10 +286,22 @@ def contour(c, p, w, color, art=None, seed=0):
     if art is not None and art.nib: return [nibbed(c, L, w, color, art, seed) for L in outlines(p)]
     q = paint(color); q.setStyle(skia.Paint.kStroke_Style); q.setStrokeWidth(w); q.setStrokeJoin(skia.Paint.kMiter_Join); q.setStrokeMiter(4); q.setStrokeCap(skia.Paint.kRound_Cap); c.drawPath(p, q)
     c.save(); c.translate(w * .22, w * .22); c.drawPath(p, q); c.restore()                # the pen leans: heavier low and right
+@functools.lru_cache(None)
+def layered(art, fore):
+    """The parts back to front when one leg has stepped in front of the other. fore: the foot nearest to us."""
+    side = {b: l[2] for l in art.limbs if l[2].startswith('foot') for b in l[1:]}; low = {}
+    for b, (up, *_) in art.bones.items():
+        if up in side: side.setdefault(b, side[up])
+    for i, P in enumerate(art.parts):
+        q = P['bones'] or next((q['bones'] for q in P['items'] if q['bones']), ''); s_ = next((side[b] for b in reversed(q.split('+')) if b in side), None)
+        if s_: low[i] = s_
+    out = list(art.parts)
+    for i, j in zip(sorted(low), sorted(low, key=lambda i: (low[i] == fore, i))): out[i] = art.parts[j]
+    return out
 def draw(c, art, pose=None, only=None, skip=()):
     pose = pose or Pose(art); col = art.colors
     done = {}
-    for P in art.parts:
+    for P in layered(art, pose.fore) if pose.fore else art.parts:
         if not pose.on(P['kv']) or (only and P['name'] not in only) or P['name'] in skip: continue
         nd = pose.nudge.get(P['name']); nd and shove(c, pose, P, nd)
         if P['kind'] == 'eye': eye(c, art, pose, P); nd and c.restore(); continue

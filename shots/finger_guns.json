@@ -1,7 +1,7 @@
 {
  "title": "Finger Guns",
  "kind": "drawn",
- "set": "garage",
+ "set": "art/garage.set",
  "fps": 24,
  "frames": 440,
  "size": [
@@ -182,9 +182,9 @@
      "f": 0,
      "walk": {
       "to": -2.45,
-      "steps": 6,
-      "step": 11,
-      "swing": 16
+      "steps": 5,
+      "step": 13,
+      "style": "strut"
      }
     },
     {
@@ -709,5 +709,33 @@
     }
    ]
   }
+ },
+ "mood": "day",
+ "near": 32,
+ "moves": {
+  "shop": [
+   {
+    "f": 270,
+    "amp": 8,
+    "speed": 0.28,
+    "damp": 0.03
+   }
+  ],
+  "crash": [
+   {
+    "f": 270,
+    "amp": 5,
+    "speed": 0.8,
+    "damp": 0.05
+   }
+  ],
+  "ride": [
+   {
+    "f": 271,
+    "amp": 4,
+    "speed": 0.7,
+    "damp": 0.05
+   }
+  ]
  }
 }

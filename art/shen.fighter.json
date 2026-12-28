@@ -1,0 +1,226 @@
+{
+ "name": "Shen",
+ "painted": 1,
+ "line": "#07080b",
+ "iris": "#2c1a12",
+ "browc": "#15100f",
+ "torsofill": "coat",
+ "headsize": 0.98,
+ "hand": 1.0,
+ "handfill": "skin",
+ "size": {
+  "shw": 0.182,
+  "hipw": 0.082,
+  "thigh": 0.425,
+  "shin": 0.42,
+  "spine": 0.45,
+  "upper": 0.28,
+  "fore": 0.25,
+  "neck": 0.074
+ },
+ "build": {
+  "muscle": 0.85,
+  "chest": 1.04,
+  "arm": 0.96,
+  "leg": 0.94,
+  "waist": 1.2,
+  "neck": 0.95,
+  "soft": 0.03
+ },
+ "colors": {
+  "skin": [
+   "#a98169"
+  ],
+  "hair": [
+   "#15171c"
+  ],
+  "coat": [
+   "#0c0d10"
+  ],
+  "pants": [
+   "#0a0b0d"
+  ],
+  "cuff": [
+   "#bdbbb6"
+  ],
+  "shoe": [
+   "#0e0f12"
+  ],
+  "sole": [
+   "#7c7a74"
+  ],
+  "sock": [
+   "#cfcdc8"
+  ],
+  "frog": [
+   "#08090b"
+  ],
+  "dark": [
+   "#0a0b0e"
+  ]
+ },
+ "stuff": {
+  "skin": [
+   0.16,
+   20,
+   0.28,
+   0
+  ],
+  "hair": [
+   0.22,
+   20,
+   0,
+   0.1
+  ],
+  "coat": [
+   0.012,
+   9,
+   0,
+   0.05
+  ],
+  "pants": [
+   0.01,
+   8,
+   0,
+   0.04
+  ],
+  "cuff": [
+   0.03,
+   8,
+   0.05,
+   0.3
+  ],
+  "shoe": [
+   0.35,
+   22,
+   0,
+   0.3
+  ],
+  "sole": [
+   0.05,
+   8,
+   0,
+   0
+  ],
+  "sock": [
+   0.03,
+   8,
+   0,
+   0.2
+  ],
+  "frog": [
+   0.2,
+   14,
+   0,
+   0.3
+  ]
+ },
+ "relief": {
+  "torso": [
+   "coat",
+   1
+  ],
+  "up": [
+   "sleeve",
+   1
+  ],
+  "fore": [
+   "sleeve2",
+   1
+  ],
+  "thigh": [
+   "leg1",
+   1
+  ],
+  "shin": [
+   "leg2",
+   1
+  ],
+  "cap": [
+   "combed",
+   0.6
+  ],
+  "head": [
+   "face",
+   1.0,
+   0.0,
+   0.35,
+   0.55
+  ]
+ },
+ "collar": {
+  "fill": "coat",
+  "r": 0.066,
+  "h": 0.026,
+  "up": 0.016,
+  "flare": -0.06
+ },
+ "frogs": [
+  0.42,
+  0.36,
+  0.3,
+  0.24,
+  0.18,
+  0.12
+ ],
+ "frogc": "#040506",
+ "skirt": {
+  "fill": "coat",
+  "len": 0.2
+ },
+ "arm": {
+  "fill": "coat",
+  "cloth": 0.012,
+  "fold": 0,
+  "cuff": [
+   0.024,
+   0.05,
+   "cuff"
+  ]
+ },
+ "leg": {
+  "kind": "trousers",
+  "fill": "pants",
+  "bag": 0.026,
+  "end": 0.9,
+  "foot": "shoe",
+  "sole": "sole",
+  "shaft": [
+   0.86,
+   0.002,
+   "sock"
+  ]
+ },
+ "facial": {
+  "dark": "#3a1a12",
+  "warm": "#c0683c",
+  "lip": "#a8604a",
+  "lip2": "#b87058",
+  "full": 0.4,
+  "jaw": 1.0,
+  "cheek": 1.02,
+  "nose": 0.96,
+  "ridge": 1.0,
+  "slim": 0.88,
+  "age": 0.0,
+  "eye": [
+   0.142,
+   0.05
+  ],
+  "slant": 0.14,
+  "brow": [
+   0.072,
+   0.082
+  ],
+  "white": "#cfc6bd",
+  "iris": 0.058
+ },
+ "face": {
+  "anger": 0.6
+ },
+ "hair": {
+  "kind": "slick",
+  "grey": "#70747c",
+  "loose": []
+ }
+}

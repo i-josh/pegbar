@@ -79,6 +79,23 @@ A scene for these characters uses `"kind": "cast"`. Each actor has a character f
 | `engine/play.py` | Footsteps, turns, gaze, gestures, and the checks |
 | `engine/stage_open.py` | The rehearsal stage |
 
+### Places: one drawing, any camera, any light
+
+A set is a text file, like a character. `art/garage.set` is a garage, its street and its weather. It has real size, so it can be filmed from
+any side, and one light falls on the walls, the objects and the cast. The format is at the top of `engine/place.py`.
+
+    .venv/bin/python -m engine.place art/garage.set dusk out.png -6,1.5,15,1,5,-1,17     # one still: camera x,y,z, looking at x,y,z, width of the picture there
+
+- **Build** with `box`, `can` (round things), `card` (a drawing on a flat cel), `wire`, `tufts` and `beam`. `def` makes an object once; `put` places it, turned, tilted, mirrored or recoloured.
+- **Draw** on every side of them: shapes and lines as in a character file, plus boards, siding, bricks, stains, cracks, drips, scuffs and leaves.
+- **Light** has moods (`day`, `dusk`, `night`, `rain`). The key light throws hard shadows; sky, bounce and lamps are soft. It is solved once and kept until something moves.
+- **In a scene**: `"set": "art/garage.set", "mood": "day"`. A cut can have its own `mood`. Old `cam` cuts still work; `"near"` is how far back the camera stands (46 is a long lens, 30 shows more depth).
+- **Free camera** on a cut: `"view": [[frame, x,y,z, x,y,z, width], ...]`, with `"tilt": 1` for a camera that leans. Actors show the side of themselves that camera would see.
+- **Cast in the light**: a wall's shadow falls across an actor, and an actor's shadow, in the shape of the drawing, falls on floors and walls.
+- **Knocks and sways**: objects placed with `as=` and `swing=` answer to `"moves": {"shop": [{"f": 270, "amp": 8, "speed": 0.28, "damp": 0.03}]}`.
+
+`shots/all_day.json` uses all of it (`tools/all_day.py` writes it). Walks work from any camera, from behind included.
+
 ### Drawn characters: following a reference
 
 This is the way to make finished characters. The turnaround builder in `engine/cast.py` is for blocking and height charts, not final art.
@@ -112,9 +129,19 @@ The Fly's art and scene are generated. Edit the files in `tools/`, not the resul
 - **Heads**: parts on a `ball` slide round the skull with `turn` and `pitch`. With a ball and a front drawing, `{"face": "left"}` makes every frame of the turn its own drawing.
   `fillet=R` on the face rounds the join of neck and jaw; `show=head:14,45` brings a tendon line in as the head tilts.
 - `rise` makes the chest lift with the breath. `core` on a tube shows what is travelling inside it.
-- `walk` sets hip height from the planted leg. A slow-motion walk is `"step": 30` or more; `swing`, `lean`, `heel` and `lift` give it character.
+- **Getting about** is `engine/gait.py`. `{"walk": {"to": 3, "steps": 6, "style": "strut"}}`: styles are `walk`, `stroll`, `strut`, `trudge`, `march`, `sneak`, `jog`, `run`, `sprint`. `"legs": [["walk", 4], ["run", 9]]` changes gait on the way. Any style number can be set in the beat (`lean`, `swing`, `bounce`, `heel`, `lift`, `crouch`...); `"swing": 0` leaves the arms in their pose; `"step": 45` is slow motion.
+- `"to": [2, 8]` walks to x 2 and 8 toward the camera (z). They turn to face where they go, the engine picks the drawing that fits the camera, legs and arms are foreshortened, and the leg nearer to us is drawn in front. Planted feet are checked in depth too (`SLIDE ... in depth`). Example: `shots/out_front.json`.
+- Free arms for running from the front or back are parts marked `if=armF:swing`, on a limb whose bones start with `sw` (see `art/daughter.front.draw`).
+- `{"jump": {"to": 6, "high": 1.6}}` crouches, springs, hangs, lands and recovers.
+- A shoe with a `toe` bone (`bone toeN footN ball tip`, drawn on `footN+toeN`) peels off the ground. Keep steps near `stride` leg lengths: too many small steps look like shuffling.
+- Motion sheet, twelve drawings of one cycle: `.venv/bin/python -m engine.gait art/roadie.draw run out.png` (add `""` for the three-quarter view).
+- All of them in one film: `shots/on_the_move.json`, written by `tools/on_the_move.py`.
 - A cut can have `"follow": "ACTOR"` (camera locked to a walker) and `"lens": "glow"` (white dream vignette).
 - `python -m engine.act` also reports the share of new drawings and the typical hold. Example: `shots/the_walk.json`.
+
+#### Loose things
+
+`sway BONE STIFF DAMP MAX STRETCH [AIR]` puts a weight on the end of a bone: hair, a shirt tail, hood strings. It is left behind when the body moves, bounces with the steps and swings on after a stop. Draw the hanging shape on a chain (`spine+hem`, `head+locks`) so only its loose end moves.
 
 #### Views
 
@@ -127,6 +154,63 @@ One file per side: `NAME.draw` (three-quarter), `NAME.front.draw`, `NAME.side.dr
 - Example: `shots/about_face.json`.
 
 `art/roadie.draw` (thin even line, flat tones) and `art/diner_man.draw` (thick tapered ink, rim light, blush) are two different styles through the same engine.
+
+## Full animation: every pose a drawing
+
+`engine/keys.py` has no joints at all. Each pose is a whole drawing in a `.keys` text file, and the engine is the
+inbetweener, the cameraman and the light. Use it when a shot has to look like a particular film, or when a body does
+something no puppet can. Start from [art/storm.keys](art/storm.keys); the format is at the top of `engine/keys.py`.
+
+- **Keys**: `key B like A` copies a drawing; redraw what changes, `drop`, `move`, or slip a new piece in with `under=`.
+- **Inbetweens**: items with the same `g=` turn as one solid thing first, then change shape, so nothing shrinks on the way.
+- **Exposure sheet**: `sheet 0 A 14 B/3out 20 C` reaches B on frame 14 through three frames; C pops. Hits should pop.
+- **Light**: `rim` strokes glow, `air` hangs haze over paint and ink, `dusk` darkens, `bolt` and `negative` are lightning.
+- **Check**: `.venv/bin/python -m engine.keys shots/the_storm.json` finds strokes that turn inside out and parts that come
+  apart between two keys.
+
+**The television look.** `look clean 1.9` at the top of a `.keys` file swaps brush ink and film grain for one even outline,
+flat paint and holds that really hold. Characters are drawn once as `prop` blocks (heads per expression, bodies per pose)
+and placed with `stamp head 640,300 0 .8 flip`; `layer room of wide` reuses a set, and `0-24 A,B:2` cycles two drawings.
+[art/thermostat.keys](art/thermostat.keys) is an original gag made this way: six shots, two characters, no dialogue. The cast is in
+`art/thermostat.cast`; `python tools/thermostat.py` poses it and writes the `.keys` file.
+
+**Arms and legs.** `limb arm coat 300,200 330,270 290,330 40,34,26 on=torso` is a shoulder, an elbow, a wrist and the widths there. The arm
+grows out of the body like cloth: no line across the shoulder, the armpit filled to a curve, a round elbow. Between keys it swings in arcs and
+keeps its length. Hands, cuffs and shoes are drawn once lying flat (`fill hand skin at=arm : ...`) and follow the wrist.
+
+`shots/the_storm.json` is a study: five shots redrawn from *HERO* (Blender Studio, directed by Daniel M. Lara,
+https://studio.blender.org/projects/hero/). The designs, staging and timing are theirs; it is here to test the engine.
+
+**The anime look.** `look anime` gives crisp tapered ink over painted colour, with no grain, and holds that really hold. Fills can run from one colour
+into another (`to=`) with dry-brush grain (`tex=`). `shade=` cuts a hard shadow along the side away from the light, `folds=` gathers the cloth of a
+limb at its bend and cuff, and `edge` on a layer lights its whole outline. [art/morning.keys](art/morning.keys) is drawn this way.
+
+**Moving light.** `fx beam`, `fx splash` and `fx nerve` (`engine/energy.py`) are redrawn frame by frame and sit between layers like any drawing.
+`path` carries a layer's drawings along a measured line, so a run cycle can cross the screen. `python tools/run.py` writes
+[art/run.keys](art/run.keys), which uses all of it: a man running and leaping ahead of a beam.
+
+**Heads that turn.** Draw a head from the front and from the side, better also from three-quarters; `solid` in a `.keys` file makes one solid of them and
+`stamp head@22` draws it at any angle between (`engine/turn.py`). The drawings on either side of an angle are both carried round to it and blended stroke by
+stroke, so a turn never cuts from one picture to another. A stroke needs the same name in every view (`same90=wr:wl` and `join0=jr:jl+jr` map names that
+differ). It turns to the side that is drawn; the other side needs views of its own. The check walks the whole turn and names any stroke that jumps or vanishes.
+
+    .venv/bin/python -m engine.turn art/oriel_head.keys                     # do the views agree? skull depth, eye line, far eye, heads to the body
+    .venv/bin/python -m engine.turn art/oriel_head.keys head art/strip.keys  # the head at seven angles
+
+**A turn in one line.** In a shot, `turn man 0:harl@90 20:harl@28 72:harl@90` says where the head looks and from which frame. The wind-up, the ease, the dip,
+the blink and the late hair are the engine's; a character without a drawing of closed eyes gets its lids closed. `shoot` draws it as a layer, `stamp man@f12` puts it
+into a figure drawn anew on every frame. See the top of `engine/turn.py`, and `tools/turning.py` for both.
+
+**Every render is checked first.** `render.py` runs the checks for that kind of shot and does not render a full film with faults in it; it says what is wrong.
+`--anyway` renders all the same. Contact sheets are drawn regardless.
+
+**Walking and cloth for drawn parts.** `engine/stride.py`: a `Stride` takes a character's own leg, hip and stride and gives planted feet, knees, boots and the
+warps that carry coat, cape and head; `Stride.sleeve()` grows a whole arm out of the body, with a cuff and a hand (`HANDS`: relaxed, mitten) that comes out of it; `wind()` and `sway()` move hair and cloth. `Stride.check()` reports sliding feet and legs that do not reach.
+
+`python -m engine.keys shots/NAME.json` reports an arm that is pasted onto a body instead of growing out of it.
+
+**Two characters on it.** [tools/oriel.py](tools/oriel.py): Oriel Vane, a storm courier (four views, six moods, a walk). [tools/harl.py](tools/harl.py): Harl, who keeps
+the light, with three drawings of his head. `python tools/oriel.py`, then `tools/harl.py`, then `tools/turning.py` write `art/` and `shots/`.
 
 ## Fights
 
@@ -145,9 +229,26 @@ One file per side: `NAME.draw` (three-quarter), `NAME.front.draw`, `NAME.side.dr
 A blow is written as `"hit": {"by": "RH", "on": "kai", "part": "head"}`; the engine bends the pose until the fist lands, and the check reports any that miss.
 Hands are posed with `GR=` and `GL=` (right, left) as `grip,spread,point,bend`: `1` is a fist, `.1,.2,0,34` an open guard, `.35,.9` a claw, `.1,1` splayed, `1,0,1` pointing. Cloth takes `creases` (drawn fold lines with their shadow) and `band` (a sewn edge). Hair locks are parted by a pen line that swells toward the split; `sweep` draws hair pulled back into a tie. Lines are thin on the lit side and heavy in shadow and in hollows.
 
+Fighters travel on the same strides as the drawn characters: `{"f": 157, "x": -1.2, "run": {"style": "sprint", "steps": 7, "lean": 50, "hands": "dashA"}}` is a key that runs from the key before it to x, and the next key can strike straight off the last step. Between standing poses feet stay planted and then step; `"slide": 1` or `"ease": "out"` lets them skid. The check reports a foot that `SKATES`.
+
 Faces are directed with `"face": [{"f": 40, "mood": "strain"}]`; a fighter who strikes, blocks or is hit reacts even with no key. The check reports `CLOTH` that folds through itself, cuts into the body, stretches or hangs upward.
 The check also reports `OFF MODEL` when a limb changes length. Follow-through, overshoot and breathing are added between written poses and fade out around each blow, so hits still land exactly.
 Impact drawings invert once and never alternate, because strobing can trigger photosensitive seizures.
 
     python -m engine.fight shots/last_light.json      # misses, jumps, bodies overlapping
     python render.py shots/last_light.json out/last_light.mp4
+
+## Painted fights, traced from film
+
+`"kind": "bout"` scenes are fights in a painted look (soft light in brush strokes, carved muscle, cloth folds) performed from a take traced off film.
+
+- `engine/trace.py`: joints marked on film become a 3D performance. `fit` finds the pose behind the marks, `steady` removes jitter and keeps the hits, `settle` and `plant` hold the feet on the floor, and `pose` places one body by hand when a close-up shows too little to trace
+- `engine/painted.py`, `engine/anatomy.py`: painted fighters, with muscles and folds as height maps carved into the body
+- `engine/stage_arena.py`: a dark arena under one lamp, for any camera
+- `engine/brush.py`: dry-brush rings, bursts, spray, streaks, trails and beads
+- `engine/bout.py`: cuts, lenses, hands, faces, effects, ripples through flesh and cloth. The scene format is in its docstring
+
+`shots/the_ring.json` is a study: 21 shots restaged from a fight clip by @MAG.ARTOO. The choreography, staging and designs are theirs; it is here to test the engine.
+
+    python -m engine.bout shots/the_ring.json      # limbs, jumps, feet that slide
+    python render.py shots/the_ring.json out/the_ring.mp4

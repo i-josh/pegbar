@@ -1,7 +1,7 @@
 {
  "title": "The Walk",
  "kind": "drawn",
- "set": "garage",
+ "set": "art/garage.set",
  "fps": 24,
  "frames": 528,
  "size": [
@@ -182,9 +182,9 @@
      "f": 90,
      "walk": {
       "to": -9.5,
-      "steps": 6,
-      "step": 10,
-      "swing": 20
+      "steps": 5,
+      "step": 12,
+      "style": "strut"
      }
     },
     {
@@ -207,12 +207,9 @@
      "f": 177,
      "walk": {
       "to": -24.4,
-      "steps": 11,
-      "step": 33,
-      "swing": 24,
-      "lean": 3.5,
-      "heel": 46,
-      "lift": 28
+      "steps": 8,
+      "step": 45,
+      "style": "strut"
      }
     },
     {
@@ -309,10 +306,9 @@
      "f": 302,
      "walk": {
       "to": -22.9,
-      "steps": 13,
-      "step": 8,
-      "swing": 0,
-      "lean": 1.5
+      "steps": 9,
+      "step": 11.5,
+      "swing": 0
      }
     },
     {
@@ -350,13 +346,14 @@
      "f": 462,
      "walk": {
       "to": -32,
-      "steps": 8,
-      "step": 9,
-      "swing": 0,
-      "lean": 1.5
+      "steps": 6,
+      "step": 12,
+      "swing": 0
      }
     }
    ]
   }
- }
+ },
+ "mood": "day",
+ "near": 32
 }

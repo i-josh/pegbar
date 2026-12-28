@@ -1,0 +1,37 @@
+{
+ "title": "oriel_moods",
+ "kind": "keys",
+ "art": "art/oriel_moods.keys",
+ "fps": 24,
+ "frames": 6,
+ "size": [
+  1920,
+  1080
+ ],
+ "cuts": [
+  {
+   "shot": "calm",
+   "from": 0
+  },
+  {
+   "shot": "grin",
+   "from": 1
+  },
+  {
+   "shot": "awe",
+   "from": 2
+  },
+  {
+   "shot": "grit",
+   "from": 3
+  },
+  {
+   "shot": "laugh",
+   "from": 4
+  },
+  {
+   "shot": "shut",
+   "from": 5
+  }
+ ]
+}

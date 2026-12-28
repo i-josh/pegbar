@@ -12,10 +12,26 @@ bone handF foreF 116,252 106,256
 bone legN hip 148,290 149,368
 bone shinN legN 149,368 154,434
 bone footN shinN 154,438 126,455
+bone toeN footN 130,459 112,457
 bone legF hip 139,290 137,368
 bone shinF legF 137,368 141,432
 bone footF shinF 141,436 113,453
+bone toeF footF 118,457 100,455
+bone hem spine 145,226 145,276
+bone locks head 168,102 180,166
+bone cord spine 125,188 124,210
 ball face head 140,114 50
+
+part armFswing hood armF if=armF:swing
+  shape armF : 132,184 148,182 156,196 156,220 152,242 146,254 134,250 128,240 128,214
+  shape armF+foreF : 128,232 120,238 112,243! 119,261.5! 132,258 146,254 152,242 148,230
+  shade hoodD armF+foreF : 126,176! 160,176! 160,262! 112,266! 116,250 134,240
+part cuffF hoodD foreF if=armF:swing
+  shape : 114,241.5! 106,245! 114,264! 121.5,260.5!
+part fistF skin handF if=armF:swing
+  shape : 107,244! 99,245.6 92.6,250.6 91,258 95,265 102,268 109,266.6 114,263!
+  shade skinD : 108,258! 98,258 88,256! 92,272! 114,270!
+  line 1.0 : 92.6,250.6 97.6,253.6 98.6,259
 
 part legF skinD legF+shinF
   shape : 126,316! 150,316! 149,345 147,368 149,390 147,428! 132,428! 128,394 126.6,368 125,345
@@ -43,7 +59,7 @@ part hoodback hood spine
   shape : 150,160! 164,157 178,161 187,170 188.6,182 183,194 172,199 160,196 150,186
   shade hoodD : 166,162! 176,170 178,182 170,192 156,194! 160,206! 196,204! 196,160!
   line 1.0 taper=.15 : 160,164 170,170 173,181 167,190
-part hoodie hood spine
+part hoodie hood spine+hem
   shape : 128,172! 122,180 117.6,194 115.4,214 114.6,238 114.6,262! 116,274.6! 132,277.6 150,278.4 168,277 175,274! 175.4,262! 178,240 178.4,216 175,196 168,182 156,172!
   shade hoodD : 148,180! 160,196 164,218 163,240 156,258 140,268 112,270! 112,284! 190,284! 190,172!
   shade hoodL : 124,178! 121,190 119,212 118.4,236 118.4,262! 108,262! 108,190!
@@ -61,10 +77,10 @@ part hoodfront hood spine
   shape : 121,176! 123,169 131,166.6 142,167.4 153,163 160,158! 168,164 171,176 163,186 148,191.6 132,191 122.6,185
   shade hoodD : 146,178! 158,172 163,158! 176,160! 176,184! 150,197! 130,195! 140,188
   line 1.0 : 146,178 155,173.6 161,166
-part strings - spine ink=0
+part strings - cord ink=0
   line 1.7 taper=.02 color=hoodL : 125,187.6 123,198 124,209
 
-part hairback hairD head
+part hairback hairD head+locks
   shape : 150,66! 172,70 186,86 192,108 193,134 197.6,157! 190,163.4 182,162! 177,168.4 166,169 156,163! 148,140
   shade hair : 176,74! 188,92 192,118 196,148! 188,150 183,130 181,104
   line .9 color=hairL : 186,108 188,132 187.6,150
@@ -92,7 +108,7 @@ part mouthsmile - face if=mouth:smile ink=0
 part mouthgrin mouth face if=mouth:grin
   shape : 98.2,140.4! 106,140.6 113,138.6 118,135! 116.4,141.6 111,146.6 104,148 99,146.4!
   shade white : 94,136! 120,132! 116.6,139.4 111,143 104,144.4 97,144!
-part hair hair head
+part hair hair head+locks
   shape : 99.4,100! 96,88 97.6,70 106.6,54.6 122,45 142,41.6 162,45 178,56 188.6,74 192.6,96 193,120 191,141! 183,134 177,121 172,109 165,104.6 157,105! 150,109 146,115! 143.4,102 142.6,87! 135,91 127,92! 124.4,85.4! 118,90.4 110,92! 108,87! 103,93
   shade hairD : 162,60! 174,74 180,94 182,114 186,132! 200,148! 202,86! 184,50!
   shade hairL : 106,66 115,56.6 128,51.4 142,50.4 154,54 161,60 149,57.6 135,57 121,60.6 111,69
@@ -112,6 +128,8 @@ part cuffN hoodD foreN
   shape : 128,225! 119.6,222! 113.6,243.4! 122.4,246.8!
 take handN -22,-1.6
 
+elbow legN 0 1.3
+elbow legF 0 1.3
 limb legN shinN footN
 limb legF shinF footF
 limb armN foreN handN
@@ -124,3 +142,7 @@ pose text head=-4 spine=1 pitch=.12 gx=-.4 gy=.75 lid=.5
 pose lookup head=2 spine=0 pitch=0 gx=-.6 gy=-.4 lid=.42
 pose gunback spine=0
 pose gunlow spine=0
+
+sway hem .20 .70 7 .04 .14
+sway locks .17 .77 26 .10 .24
+sway cord .22 .80 48 .12 .3

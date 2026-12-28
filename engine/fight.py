@@ -98,6 +98,12 @@ def check(shot, P=None):
                     r = float(np.linalg.norm(b[q + i] - b[q + j])) / body.SIZE[l]
                     if not .97 < r < 1.09: bad.append(f'OFF MODEL {n} frame {f}: {q} {l} is {r:.2f} of its length')
             lo = min(b[q][1] for q in ('Ran', 'Lan', 'hip', 'head')); lo < .0 and bad.append(f'UNDER THE FLOOR {n} frame {f}: {lo:.2f}')
+        slips = [(a['f'], b['f']) for a, b in zip(shot['actors'][n]['keys'], shot['actors'][n]['keys'][1:]) if b.get('ease') == 'out' or b.get('slide') or b.get('cut')]
+        for f in range(1, len(P)):
+            if any(a - 1 <= tau[f] <= b + 1 for a, b in slips): continue
+            for q in 'RL':
+                a, b = (p['actors'][n]['S']['J'][q + 'an'] for p in (P[f - 1], P[f])); d = float(np.hypot(*(b - a)[[0, 2]]))
+                if max(a[1], b[1]) < .085 and d > .05: bad.append(f'SKATES {n} {q} foot frame {f}: {d * 100:.0f} cm along the floor')
         if P[0]['actors'][n]['cloth']:
             for q in design(shot['actors'][n]['art'])['cloth']: bad += [f'{n}: {m}' for m in cloth.check(q, [p['actors'][n]['cloth'][q['name']] for p in P], [p['actors'][n]['S'] for p in P])]
     if len(names) == 2:

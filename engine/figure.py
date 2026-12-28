@@ -155,7 +155,7 @@ class Figure:
             G.cone(a, b, .058 * q * (.75 + .25 * m), (.050 - .010 * up) * q * (.75 + .25 * m), .018, F, .66)                                              # pectoral: thins as the arm lifts
             G.cone(sh - U * .09 - L * g * .035 - F * .018, mid + U * .05 + L * g * .060 - F * .01, .052 * q, .046, .05, F, .85)                             # latissimus
             G.cone(top + U * .062 + L * g * .020 - F * .016, sh + U * (.002 + .012 * up) - L * g * .030 - F * .010, .046 * (.7 + .3 * m), .036 * (.7 + .3 * m), .05)       # trapezius
-        G.group('neck', *s.C('skin'), parent='torso', at=J['neck'] - U * .05, k=.05 if D['torsofill'] == 'skin' else .0, reach=(.05, .10), soft=.02, thr=.10, cast=.22, per=.3)
+        G.group('neck', *s.C('skin'), parent='torso', at=J['neck'] - U * .05, k=.05 if D['torsofill'] == 'skin' else .0, reach=getattr(s, 'neckreach', (.05, .10)), soft=.02, thr=.10, cast=.22, per=.3)
         G.cone(top + U * .0 - F * .012, J['neck'] + R['head'][1] * .02 - F * .004, .054 * B.get('neck', 1), .047 * B.get('neck', 1), .02)
         for g in (1, -1): G.cone(J['neck'] + R['head'][1] * .03 + R['head'][2] * g * .040 - R['head'][0] * .01, top + F * .034 + L * g * .010 + U * .005, .014, .012, .02)
         for i, b in enumerate(D.get('belts', [])):

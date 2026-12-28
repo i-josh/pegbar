@@ -1,0 +1,17 @@
+{
+ "title": "oriel_turn",
+ "kind": "keys",
+ "art": "art/oriel_turn.keys",
+ "fps": 24,
+ "frames": 1,
+ "size": [
+  1920,
+  1080
+ ],
+ "cuts": [
+  {
+   "shot": "turn",
+   "from": 0
+  }
+ ]
+}

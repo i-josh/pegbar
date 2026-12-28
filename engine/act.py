@@ -5,8 +5,9 @@
          {"f": 12, "to": {"turn": .1, "browN.y": -3}, "over": 6}  any channel, any time
          {"f": 12, "swap": {"mouth": "oh"}}                       change a drawing
          {"f": 12, "blink": 1}
-         {"f": 0, "walk": {"to": 3, "steps": 6, "step": 10}}      planted feet, no sliding
-                                                                  slow walks ("step": 30+) are drawn on every frame
+         {"f": 0, "walk": {"to": 3, "steps": 6, "style": "strut"}}  walks and runs, planted feet: see engine/gait.py
+         {"f": 0, "walk": {"to": [2, 8], "steps": 7}}             and 8 toward the camera, turning to face the way they go
+         {"f": 0, "jump": {"to": 3, "high": 1.2}}                 likewise
          {"f": 60, "turn": "left"}                                three-quarter left or right, "front" or "back"; add "view": "side"
                                                                   for a profile, "via": "back" to go round the far side. The eyes go
                                                                   first, then every drawn view on the way, one drawing each
@@ -20,7 +21,7 @@ truly still. Nothing breathes or drifts unless a beat asks for it (actor "breath
 Check a scene:  python -m engine.act shots/NAME.json"""
 import math, sys, json
 import numpy as np
-from . import drawn
+from . import drawn, gait
 from .play import prop_x
 def smooth(t): return t * t * (3 - 2 * t)
 def snap(t):                                                                            # gather, go past, settle
@@ -38,6 +39,31 @@ def reach(art, rot, move, limb, target, world_end):
     side = np.sign((w0 - a0)[0] * (k0 - a0)[1] - (w0 - a0)[1] * (k0 - a0)[0]) or 1; al = math.acos(np.clip((l1 * l1 + D2 * D2 - l2 * l2) / (2 * l1 * D2), -1, 1)); th = angle(d) + side * al; K = A + l1 * np.array([math.cos(th), math.sin(th)]); T = A + d / max(D, 1e-6) * D2; ph = angle(T - K)
     ru = wrapa(th - base - angle(k0 - a0)); rl = wrapa(ph - base - ru - angle(w0 - k0)); return {u: ru, l: rl, e: wrapa(world_end - base - ru - rl)}, max(0, D - (l1 + l2))
 
+def set_(art, rot, base, L, V, size):
+    """Lay the first two bones of a limb along the vectors V, stretching or foreshortening them to fit."""
+    u, l, e = L; a0, k0, w0 = (art.bones[b][1] for b in L); ru = wrapa(angle(V[0]) - angle(k0 - a0) - base); rl = wrapa(angle(V[1]) - angle(w0 - k0) - base - ru); size[u] = (float(np.hypot(*V[0]) / np.hypot(*(k0 - a0))), 1); size[l] = (float(np.hypot(*V[1]) / np.hypot(*(w0 - k0))), 1); return ru, rl, {u, l}
+def posed(art, rot, move, L, q, size):
+    """A leg whose knee and ankle are already known."""
+    P = drawn.Pose(art, rot={k: v for k, v in rot.items() if k not in L}, move=move); par = art.bones[L[0]][0]; M = P.M[par]; base = math.atan2(M[1, 0], M[0, 0]); m = move.get(L[0], (0, 0)); A = P.at(par, art.bones[L[0]][1] + np.array(m)); K, T = np.array(q[:2]), np.array(q[2:4]); ru, rl, loose = set_(art, rot, base, L, (K - A, T - K), size); size[L[2]] = (q[5], q[6]); return {L[0]: ru, L[1]: rl, L[2]: wrapa(math.radians(q[4]) - base - ru - rl)}, loose
+def swung(art, rot, L, q, size):
+    """An arm swinging toward us or away. q[4] is how much of it to use."""
+    e = q[4]; par = art.bones[L[0]][0]; base = rot.get(par, 0); s1 = {}; ru, rl, loose = set_(art, rot, base, L, (np.array(q[:2]), np.array(q[2:4])), s1); r0 = [rot.get(b, 0) for b in L]
+    for b in L[:2]: size[b] = (1 + (s1[b][0] - 1) * e, 1)
+    size[L[2]] = (1 + (q[5] - 1) * e, 1 + (q[6] - 1) * e); return {b: a + wrapa(t - a) * e for b, a, t in zip(L, r0, (ru, rl, 0))}, loose
+def hang(art, P, v, k, face, rot, size, st, f):
+    """Hair, hems and strings: a weight on the end of each is pulled back to where it is drawn, and is late."""
+    for b, (kf, dp, most, give, air) in art.sways.items():
+        a, tip = art.bones[b][1], art.bones[b][2]; far = np.array([v['x'] / k * air * face, v['y'] / k]); j, T = P.at(b, a) + far, P.at(b, tip) + far; q = st.get(b)
+        if q is None or q[2] != face or np.hypot(*(T - q[0])) > 160: st[b] = [T.copy(), T * 0, face]; continue
+        q[1] = (q[1] + (T - q[0]) * kf) * dp; q[0] = q[0] + q[1]; lag = q[0] - T
+        if np.hypot(*lag) < .12 and np.hypot(*q[1]) < .12: q[0], q[1] = T.copy(), T * 0; continue
+        d, w = T - j, q[0] - j; n = np.hypot(*d); top = math.radians(most); r = wrapa(angle(w) - angle(d)); rot[b] = rot.get(b, 0) + top * math.tanh(r / top); g = give * math.tanh(((w @ d) / n / n - 1) / max(give, 1e-6)); size[b] = (1 + g, 1 - .7 * g)      # flung up it spreads, hauled down it gathers
+def eyes(shot, name, k):
+    """The camera on any frame, for anyone who has to know how they are seen: f, where they stand -> picture right, and gait.lens."""
+    from . import place
+    def see(f, O):
+        cam = place.camera(shot, f, {name: dict(x=O[0])})[0] if shot.get('cuts') and ('view' in shot['cuts'][0] or 'cam' in shot['cuts'][0]) else place.Cam.flat(1920, 1080, 0, -5, 20); r = cam.right * (1, 0, 1); return r / np.linalg.norm(r), gait.lens(cam, O, k)
+    return see
 def shorten(art, rot, move, limb, target, world_end, size):
     """A leg seen from the front or back: it aims at the foot and foreshortens."""
     u, l, e = limb; a0, w0 = art.bones[u][1], art.bones[e][1]; P = drawn.Pose(art, rot={k: v for k, v in rot.items() if k not in limb}, move=move); par = art.bones[u][0]; M = P.M[par]; base = math.atan2(M[1, 0], M[0, 0])
@@ -50,7 +76,7 @@ def solve(shot):
 def play(shot):
     N = shot['frames']; out = [{} for _ in range(N)]
     for name, A in shot['actors'].items():
-        way = heading(A, N); takes = {v: perform(shot, name, A, v, way, N, shot.get('seed', 1)) for v in sorted({STATION[w][0] for w in way})}
+        way = seen(shot, A, heading(A, N)); takes = {v: perform(shot, name, A, v, way, N, shot.get('seed', 1)) for v in sorted({STATION[w][0] for w in way})}
         for f in range(N): out[f][name] = takes[STATION[way[f]][0]][f]
         if 'twos' in shot: continue                                                     # older scenes time their own exposures
         cuts = {c['from'] for c in shot['cuts']}; keep = [F[name] for F in out]; start = 0
@@ -66,14 +92,38 @@ def route(fn, a, b, via=None):
     d = (b - a) % 360; d = d - 360 if d > 180 or (d == 180 and via != 'back') else d
     if via == 'back' and not any((a + q) % 360 == 180 for q in range(0, d, 1 if d > 0 else -1)): d = d - 360 if d > 0 else d + 360
     sg = 1 if d > 0 else -1; return [w for q in range(1, abs(d) + 1) if (w := (a + sg * q) % 360) in STATION and (w == b or drawn.view(fn, STATION[w][0]))]
+def nearest(A, a):
+    """The drawing that comes closest to being seen at angle a. A back is only a back when it is nearly square to us; on the slant the side reads better."""
+    return min((w for w in STATION if drawn.view(A['art'], STATION[w][0])), key=lambda w: abs((w - a + 180) % 360 - 180) + (22 if w == 180 else 0))
+def seen(shot, A, way):
+    """A camera that has walked round the cast sees another side of them: the nearest one that has been drawn."""
+    way, true = way
+    for i, c in enumerate(shot['cuts']):
+        if 'view' not in c: continue
+        k = c['view'][0]; yaw = math.degrees(math.atan2(k[4] - k[1], k[3] - k[6]))
+        end = shot['cuts'][i + 1]['from'] if i + 1 < len(shot['cuts']) else len(way)
+        for f in range(c['from'], end):
+            if true[f] is not None and abs(yaw) > 8: way[f] = nearest(A, true[f] + yaw)
+            elif abs(yaw) >= 30: way[f] = nearest(A, way[f] + yaw)
+    return way
 def heading(A, N):
     """Which way the actor stands on every frame."""
     main = drawn.load(A['art']); s = A.get('facing', A.get('face', main.faces)); way = np.full(N, station(s.split()[-1], 'side' in s))
-    for b in sorted((b for b in A.get('beats', []) if 'turn' in b), key=lambda b: b['f']):
-        to = station(b['turn'], b.get('view') == 'side')
+    at = [A.get('x', 0), A.get('z', 0)]; auto = []; true = [None] * N
+    for b in sorted(A.get('beats', []), key=lambda b: b['f']):
+        if 'walk' in b:
+            to = b['walk']['to']; to = list(to) if isinstance(to, (list, tuple)) else [to, at[1]]; d = [to[0] - at[0], to[1] - at[1]]
+            if isinstance(b['walk']['to'], (list, tuple)) and b['walk'].get('face') != 'keep':
+                a = math.degrees(math.atan2(d[0], d[1])) % 360; auto.append({'f': b['f'], 'turn': None, 'at': nearest(A, a), 'true': a})
+            at = to
+        elif 'jump' in b and 'to' in b['jump']: at = [b['jump']['to'], at[1]]
+        elif 'to' in b and 'x' in b['to']: at = [b['to']['x'], at[1]]
+    for b in sorted([b for b in A.get('beats', []) if 'turn' in b] + auto, key=lambda b: b['f']):
+        to = b['at'] if b['turn'] is None else station(b['turn'], b.get('view') == 'side')
         if not drawn.view(A['art'], STATION[to][0]): raise ValueError(f"{A['art']} has no {STATION[to][0]} view")
         for i, w in enumerate(route(A['art'], int(way[min(N - 1, b['f'])]), to, b.get('via'))): way[min(N, b['f'] + 2 + 2 * i):] = w
-    return [int(w) for w in way]
+        true[b['f']:] = [b.get('true')] * (N - b['f'])
+    return [int(w) for w in way], true
 
 def perform(shot, name, A, view, way, N, seed):
     """The whole part played in one view's drawing. solve() picks the view to show on each frame."""
@@ -88,7 +138,7 @@ def perform(shot, name, A, view, way, N, seed):
             if n > 0: a[f:f + n] = [v0 + (v - v0) * EASE[ease]((i + 1) / over) for i in range(n)]
             a[f + max(n, 0):] = v
         def swap(slot, f, v): sw.setdefault(slot, [rest.get('@' + slot)] * N)[f:] = [v] * (N - f)
-        track('x', A.get('x', 0))
+        track('x', A.get('x', 0)); track('z'); ch['z'][:] = A.get('z', 0); three = {b: np.full((N, 7), np.nan) for L in art.limbs for b in (L[2], L[2] + '@')}; prof = art if art.knees != 'toward' else drawn.view(A['art'], 'side') or main; see = eyes(shot, name, k)
         ch['x'][:] = A.get('x', 0); track('y'); feet = {L[2]: np.zeros((N, 3)) for L in art.limbs if L[2].startswith('foot')}; pins = []; stepping = np.zeros(N); ones = np.zeros(N); native = -1 if art.faces == 'left' else 1; look = [STATION[w][1] for w in way]; look[0] = look[0] or next((q for q in look if q), native)
         for f in range(1, N): look[f] = look[f] or look[f - 1]                          # seen from the front or back, the picture keeps the hand it had
         face = np.array(look) * native
@@ -105,7 +155,8 @@ def perform(shot, name, A, view, way, N, seed):
                 a = track('lid'); v0 = a[f]
                 for i, q in enumerate((.6, 1, 1, .5) if not b.get('slow') else (.3, .6, .85, 1, 1, 1, 1, .85, .6, .3)):
                     if f + i < N: a[f + i] = v0 + (1 - v0) * q
-            if 'walk' in b: walk(b['walk'], f, N, art, ch, track, feet, k, stepping, face[min(N - 1, f + 2)])
+            if 'jump' in b: gait.jump(b['jump'], f, N, art, ch, track, feet, k, stepping, face[min(N - 1, f + 2)])
+            if 'walk' in b: gait.walk(b['walk'], f, N, art, ch, track, feet, k, stepping, np.concatenate([face[:f], np.full(min(2, N - f), face[min(N - 1, f + 2)]), face[f + 2:]]), (lambda s_, g: (sw.get(s_) or [rest.get('@' + s_)] * N)[g], swap), prof, see, three)
             if 'face' in b: flip(b, f, N, art, key, track, swap)
             if 'put' in b: put(b, f, art, key, track, over, ez)
             if 'turn' in b: turn(b, f, N, way, art, native, key, track)
@@ -113,14 +164,20 @@ def perform(shot, name, A, view, way, N, seed):
             if 'pin' in b: pins.append(b)
         for sp in ('spine', 'head'): track(sp)
         t = np.arange(N); br = np.sin(t / 24 * 2 * math.pi * .28 + rng.uniform(0, 6)); br = br * A.get('breath', 0); 'rise' in A and ch.__setitem__('spine.sx', track('spine.sx', 1.) + A['rise'] * br); ch['spine'] = ch['spine'] + .35 * br; ch['head'] = ch['head'] - .30 * np.roll(br, 3)
-        w = {b: [0., 0.] for b in art.springs}; px = None; sw_ = {}
+        w = {b: [0., 0.] for b in art.springs}; px = None; sw_ = {}; swing_ = {}; fore = None
         for f in range(N):
-            v = {c: float(a[f]) for c, a in ch.items()}; rot = {b: math.radians(v.get(b, 0)) for b in art.bones}; hip = (v.get('sway', 0), v.get('drop', 0)); move = {'hip': hip}; short = 0; size = {}
+            v = {c: float(a[f]) for c, a in ch.items()}; rot = {b: math.radians(v.get(b, 0)) for b in art.bones}; hip = (v.get('sway', 0), v.get('drop', 0)); move = {'hip': hip}; short = 0; size = {}; loose = set()
             for L in art.limbs:
-                if L[2] in feet:
+                if L[2] in feet and L[0] + '.dx' in v: move[L[0]] = (v[L[0] + '.dx'], v.get(L[0] + '.dy', 0))
+            for L in art.limbs:
+                if L[2] in feet and not math.isnan(three[L[2]][f][0]):                        # worked out in depth
+                    R, loose_ = posed(art, rot, move, L, three[L[2]][f], size); rot.update(R); loose |= loose_
+                elif L[2] in feet:
                     ox, oy, r = feet[L[2]][f]; r0 = art.bones[L[2]][1]; R, s = reach(art, rot, move, L, r0 + np.array([ox, oy]), math.radians(r))
                     if art.knees == 'toward': R, s = shorten(art, rot, move, L, r0 + np.array([ox, oy]), math.radians(r), size), 0
                     rot.update(R); short = max(short, s)
+            for L in art.limbs:
+                if L[2] not in feet and not math.isnan(three[L[2]][f][0]): R, loose_ = swung(art, rot, L, three[L[2]][f], size); rot.update(R); loose |= loose_
             for b in pins:
                 f0, f1, n = b['f'], b['until'], b.get('over', 8); q = smooth(min(1, max(0, (f - f0 + 1) / n))) * (1 - smooth(min(1, max(0, (f - f1) / 5))))
                 if q <= 0: continue
@@ -128,10 +185,13 @@ def perform(shot, name, A, view, way, N, seed):
                 tip = -math.radians(v.get('tip', 0)); d = T - art.ground; T = art.ground + np.array([d[0] * math.cos(tip) - d[1] * math.sin(tip), d[0] * math.sin(tip) + d[1] * math.cos(tip)]); R, _ = reach(art, rot, move, L, T, math.radians(b.get('angle', 0)) + tip)
                 for c, a in R.items(): rot[c] = rot[c] + wrapa(a - rot[c]) * q
             follow(art, ch, v, rot, sw_, f); lift = {b: drawn.lifted(art, b, math.radians(float(ch[b][min(N - 1, f + 2)])) if b in ch else 0, v.get(b + '.lift', 0)) for b in art.girdles}; roll = {b: v.get(b + '.roll', 0) for b in art.bones if b + '.roll' in v}      # the shoulder leads the arm by two frames
-            P = drawn.Pose(art, rot=rot, move=move, size=size, lift=lift)
+            P = drawn.Pose(art, rot=rot, move=move, size=size, lift=lift, loose=loose)
             for b, (st, dp, gain) in art.springs.items():
                 q = P.at(art.bones[b][0], art.bones[b][1]) + np.array([v['x'] / k, v['y'] / k]); s = w[b]
                 vel = 0 if px is None or b not in px else q[0] - px[b][0]; s[1] = (s[1] + st * (gain * .035 * vel - s[0])) * dp; s[0] += s[1]; rot[b] = rot.get(b, 0) + max(-.5, min(.5, s[0])); px = {**(px or {}), b: q}
+            hang(art, P, v, k, float(face[f]), rot, size, swing_, f)
+            if art.knees == 'toward' and len(feet) > 1:                                      # which leg is in front of the other: it changes only once they have really passed
+                near = {b: three[b][f][5] for b in feet}; a_, b_ = sorted(near, key=lambda b: -near[b] if near[b] == near[b] else 0)[:2]; fore = None if near[a_] != near[a_] else a_ if near[a_] - near[b_] > .006 or fore is None else fore
             nud, tube = {}, {}
             for c, x in v.items():
                 if '.' not in c: continue
@@ -139,9 +199,10 @@ def perform(shot, name, A, view, way, N, seed):
                 if a_ in art.noodles: tube.setdefault(a_, {})[k_] = x
                 elif k_ in ('lift', 'roll', 'free'): pass
                 elif a_ in art.bones and k_ in ('dx', 'dy'): m_ = move.get(a_, (0, 0)); move[a_] = (x, m_[1]) if k_ == 'dx' else (m_[0], x)
-                elif a_ in art.bones and k_ in ('sx', 'sy'): m_ = size.get(a_, (1, 1)); size[a_] = (x, m_[1]) if k_ == 'sx' else (m_[0], x)
+                elif a_ in art.bones and k_ in ('sx', 'sy'):
+                    if a_ not in loose: m_ = size.get(a_, (1, 1)); size[a_] = (x, m_[1]) if k_ == 'sx' else (m_[0], x)
                 else: nud.setdefault(c.split('.')[0], {})[c.split('.')[1]] = x
-            out[f] = dict(view=view, x=v['x'], y=v['y'], z=A.get('z', 0), tip=v.get('tip', 0), k=k, rot=rot, move=move, size=size, face=int(face[f]), turn=v.get('turn', 0), pitch=v.get('pitch', 0), lid=v.get('lid', 0), gaze=(v.get('gx', 0), v.get('gy', 0)), swap={s_: a[f] for s_, a in sw.items()} | {s_[1:]: x for s_, x in rest.items() if s_[0] == '@' and s_[1:] not in sw}, nudge=nud, tube=tube, lift=lift, roll=roll, feet={n: tuple(a[f]) for n, a in feet.items()}, stepping=stepping[f], short=short)
+            out[f] = dict(view=view, x=v['x'], y=v['y'], z=v['z'], loose=tuple(sorted(loose)), fore=fore, still={b: bool(three[b + '@'][f][1] == 1) for b in feet}, floor={b: (float(three[b + '@'][f][0]) if not math.isnan(three[b + '@'][f][0]) else 0.) for b in feet}, tip=v.get('tip', 0), k=k, rot=rot, move=move, size=size, face=int(face[f]), turn=v.get('turn', 0), pitch=v.get('pitch', 0), lid=v.get('lid', 0), gaze=(v.get('gx', 0), v.get('gy', 0)), swap={s_: a[f] for s_, a in sw.items()} | {s_[1:]: x for s_, x in rest.items() if s_[0] == '@' and s_[1:] not in sw}, nudge=nud, tube=tube, lift=lift, roll=roll, feet={n: tuple(a[f]) for n, a in feet.items()}, stepping=stepping[f], short=short)
         going = ones + stepping + (np.diff(ch.get('tip', np.zeros(N)), prepend=0) != 0) + (np.diff(ch['y'], prepend=ch['y'][0]) != 0) > 0
         for f in range(N): out[f]['going'] = bool(going[f])
     return out
@@ -192,38 +253,7 @@ def turn(b, f, N, way, art, native, key, track):
     for i, (y, a) in enumerate(((5, -2), (9, 3), (4, 1.5), (1.5, .5))):                       # weight: down through the turn, up into the pose
         at = f + 2 if i == 0 else end + 2 * (i - 1); to = end if i == 0 else at + 2; q[at:to] += y; s[at:to] += a
 
-def walk(w, f0, N, art, ch, track, feet, k, stepping, face=1):
-    """Each foot is planted on the ground while the body travels over it; the hips ride as high as the legs allow, so the leg that carries the weight is straight."""
-    x0 = float(ch['x'][f0]); n, st = w['steps'], w['step']; total = (w['to'] - x0) / k * face; ahead = 1 if total > 0 else -1; high = w.get('heel', 34); lean = w.get('lean', 2.5); S = total / n; names = list(feet); drop = track('drop'); swing = w.get('swing', 17); pos = {q: 0. for q in names}; T = n * st
-    for i in range(min(T + 1, N - f0)):
-        f = f0 + i; u = i / T; a = .5 * st / T; go = u - a * math.sin(math.pi * min(1, u / (2 * a))) / math.pi * (1 - u) * 0; body = total * go; j = min(n - 1, i // st); s = (i - j * st) / st; ch['x'][f] = x0 + body * k * face
-        for m, q in enumerate(names):
-            hist = [(-1, 0.)]                                                                # where this foot stands after each of its own steps
-            for g in range(n):
-                if g % 2 == m: hist.append((g, total if g >= n - 2 else (g + 1.5) * S))
-            cur = [h for h in hist if h[0] < j or (h[0] == j and s >= 1)][-1][1]; lift = ang = 0
-            if j % 2 == m and s < 1:
-                nxt = [h for h in hist if h[0] == j][0][1]; e = smooth(s); cur = cur + (nxt - cur) * e; far = abs(nxt - hist[max(0, [h[0] for h in hist].index(j) - 1)][1]) / max(1, 2 * abs(S)); lift = -w.get('lift', 24) * math.sin(math.pi * s ** .8) * min(1, far + .3); ang = ahead * (high * math.sin(math.pi * min(1, .28 + s * 1.25)) * (s < .6) - 14 * max(0, (s - .6) / .4) * (nxt < total)) * min(1, far + .2)
-            elif (cur - body) * ahead > abs(S) * .25 and s < .3: ang = -14 * ahead * (1 - s / .3) * (abs(cur) < abs(total))
-            elif j % 2 != m and (body - cur) * ahead > abs(S) * .45 and s > .72 and j < n - 1:             # the heel peels up before the foot leaves
-                q_ = (s - .72) / .28; ang = ahead * high * math.sin(math.pi * .28) * smooth(q_)
-            toe = np.array(art.bones[q][2]) - np.array(art.bones[q][1]); r = math.radians(ang); hx = hy = 0
-            if ang * ahead > 0: hx, hy = toe - np.array([toe[0] * math.cos(r) - toe[1] * math.sin(r), toe[0] * math.sin(r) + toe[1] * math.cos(r)])   # the heel peels up around the toe
-            feet[q][f] = (cur - body + hx, lift + hy, ang)
-        env = min(1, i / st, (T - i) / st); ph = math.cos(math.pi * (i / st)); stepping[f] = 1
-        for c, amp in (('armN', swing), ('foreN', swing * .5), ('armF', -swing), ('foreF', -swing * .5), ('spine', 1.2), ('head', -1.4)): track(c)[f] += amp * ph * env * ahead
-        track('spine')[f] += lean * env * ahead; track('head')[f] -= lean * .6 * env * ahead
-    e = min(N, f0 + T + 1); need = np.zeros(e - f0)
-    for L in art.limbs:
-        if L[2] not in feet: continue
-        a, b, c = (np.array(art.bones[q][1], float) for q in L); R = .992 * (np.hypot(*(b - a)) + np.hypot(*(c - b))); o = feet[L[2]][f0:e]
-        need = np.maximum(need, c[1] + o[:, 1] - a[1] - np.sqrt(np.maximum(0, R * R - (c[0] + o[:, 0] - a[0]) ** 2)))
-    r = max(1, st // 6); pad = np.pad(need, 2 * r, mode='edge'); top = np.array([pad[i:i + 2 * r + 1].max() for i in range(len(pad) - 2 * r)]); soft = np.convolve(top, np.ones(2 * r + 1) / (2 * r + 1), 'valid')
-    gate = np.minimum(1, np.minimum(np.arange(e - f0), T - np.arange(e - f0)) / st); drop[f0:e] = np.maximum(need, soft * gate) + w.get('sink', 1.5) * gate
-    ch['x'][f0 + T:] = w['to']
-    for q in names: feet[q][f0 + T:] = 0
-
-def pose(art, p): return drawn.Pose(art, rot=p['rot'], move=p['move'], size=p['size'], turn=p['turn'], pitch=p['pitch'], swap=p['swap'], lid=p['lid'], gaze=p['gaze'], nudge=p['nudge'], tube=p.get('tube', {}), lift=p.get('lift', {}), roll=p.get('roll', {}), eyes={n: dict(gaze=g) for n, g in p.get('look', {}).items()}, seed=p.get('seed', 0))
+def pose(art, p): return drawn.Pose(art, rot=p['rot'], move=p['move'], size=p['size'], turn=p['turn'], pitch=p['pitch'], swap=p['swap'], lid=p['lid'], gaze=p['gaze'], nudge=p['nudge'], tube=p.get('tube', {}), lift=p.get('lift', {}), roll=p.get('roll', {}), loose=p.get('loose', ()), fore=p.get('fore'), eyes={n: dict(gaze=g) for n, g in p.get('look', {}).items()}, seed=p.get('seed', 0))
 def check(shot, P=None):
     P = P or solve(shot); bad = []
     for n, A in shot['actors'].items():
@@ -232,17 +262,24 @@ def check(shot, P=None):
             p = F[n]; art = drawn.view(A['art'], p['view']); q = pose(art, p); c, s = math.cos(math.radians(p['tip'])), math.sin(math.radians(p['tip'])); R = np.array([[c, -s], [s, c]]); g = np.array(art.ground); cur = {}
             for b in [e for L in art.limbs for e in (L[1], L[2])] + ['head']: cur[b] = R @ ((q.at(b, art.bones[b][2]) - g) * (p['face'], 1)) + np.array([p['x'], p['y']]) / p['k']
             held = f > 1 and P[f - 1][n]['rot'] is P[f - 2][n]['rot']                            # on twos a new drawing covers two frames of travel
-            if prev and p['view'] == prev[1]['view'] and p['face'] == prev[1]['face'] and p['size'] == prev[1]['size'] and p['y'] < 2 and prev[1]['y'] < 2 and f not in A.get('cuts', []):                                   # below the floor is off stage
+            if prev and p['view'] == prev[1]['view'] and p['face'] == prev[1]['face'] and (p['size'].get('head', (1, 1))[1] > 0) == (prev[1]['size'].get('head', (1, 1))[1] > 0) and p['y'] < 2 and prev[1]['y'] < 2 and f not in A.get('cuts', []):                                   # below the floor is off stage
                 fast = any(a <= f < z for a, z in quick)
                 for b, v in cur.items():
                     d = float(np.hypot(*(v - prev[0][b])))
-                    if d > (130 if fast else 75 if held else 40): bad.append(f'JUMP {n} {b} frame {f}: {d:.0f}px')
+                    if p['stepping'] and prev[1]['stepping'] and prev[2] and b in prev[2] and prev[2]['kept'] == (p['view'], p['face']): d = float(np.hypot(*(v - 2 * prev[0][b] + prev[2][b])))      # limbs in stride are fast; what must not happen is a sudden change
+                    if d > (130 if fast else 75 if held else .092 * art.ground[1] if p['stepping'] else 40): bad.append(f'JUMP {n} {b} frame {f}: {d:.0f}px')
                 if p['tip'] == 0 == p['y']:
                     for b, (ox, oy, r) in p['feet'].items():
                         o = prev[1]['feet'][b]
                         if oy == 0 == o[1] and r == 0 == o[2] and abs((ox * p['face'] + p['x'] / p['k']) - (o[0] * p['face'] + prev[1]['x'] / p['k'])) > .8: bad.append(f'SLIDE {n} {b} frame {f}')
+            if any(p['still'].values()) and prev and any(prev[1]['still'].values()) and p['view'] == prev[1]['view']:      # in depth: a planted shoe has to stay where it is in the room, as the camera sees it
+                from . import place
+                C = place.camera(shot, f, F)[0]; spot = []
+                for q_, cur_ in ((p, cur), (prev[1], prev[0])): O_ = np.array([q_['x'], 0, q_['z']]); K_ = C.scale(O_) * q_['k']; spot.append({b: C(O_) + (cur_[b] - np.array([q_['x'], q_['y']]) / q_['k']) * K_ for b in q_['still'] if q_['still'][b]})
+                for b in spot[0]:
+                    if b in spot[1] and (d := float(np.hypot(*(spot[0][b] - spot[1][b])))) > .012 * C.scale([p['x'], 0, p['z']]) * p['k'] * 460: bad.append(f'SLIDE {n} {b} frame {f}: {d:.1f}px in depth')
             if p['short'] > 3 and p['tip'] == 0: bad.append(f'LEG TOO SHORT {n} frame {f}: {p["short"]:.0f}px')
-            prev = cur, p
+            prev = cur, p, prev and {**prev[0], 'kept': (prev[1]['view'], prev[1]['face']) if prev[1]['stepping'] else None}
     return bad
 def timing(shot, P=None):
     """How each actor is timed while acting: share of frames that are a new drawing, and how long the holds last."""

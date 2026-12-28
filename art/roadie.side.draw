@@ -13,9 +13,12 @@ bone handF foreF 220,370 226,404
 bone legN hip 212,425 215,518
 bone shinN legN 215,518 203,616
 bone footN shinN 203,618 230,640
+bone toeN footN 221,641 247,638
 bone legF hip 226,425 229,515
 bone shinF legF 229,515 216,612
 bone footF shinF 216,614 243,636
+bone toeF footF 234,638 260,635
+bone hem spine 222,322 222,410
 ball face head 214,160 60
 
 part shadow shadow ink=0
@@ -57,7 +60,7 @@ take tongueN 14,0
 take shoeN 14,0
 
 # ---- shirt
-part shirt shirt spine
+part shirt shirt spine+hem
   shape : 172,204! 190,196! 236,212! 247,221 254,234 260,254 267,278 276,302 285,328 291,354 293.4,378 292.4,403! 278,408.4 258,412 236,413.6 214,413.4 190,411.6 170,408.4 154,404! 152.6,386 153,364 151,340 148,312 147,284 149,258 155,234 163,216
   shade shirtD : 130,190! 190,190! 190,230 184,262 184,290 200,310 222,318 238,317! 228,330 214,338 200,350 189,366 184,384 188,400 200,409 212,414! 212,426! 130,426!
   shade shirtD : 240,216! 246,230 250,246 250,262! 243,270! 232,240!
@@ -186,7 +189,8 @@ limb legN shinN footN
 limb legF shinF footF
 limb armN foreN handN
 limb armF foreF handF
-spring tail .10 .84 .55
+sway hem .20 .72 8 .05 .16
+sway tail .16 .80 40 .10 .22
 faces right
 ground 215 641
 rest armN=4 foreN=-10 armF=-3 foreF=-12 @handN=loose @handF=loose @mouth=smirk

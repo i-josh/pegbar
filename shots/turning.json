@@ -1,0 +1,21 @@
+{
+ "title": "turning",
+ "kind": "keys",
+ "art": "art/turning.keys",
+ "fps": 24,
+ "frames": 196,
+ "size": [
+  1920,
+  1080
+ ],
+ "cuts": [
+  {
+   "shot": "look",
+   "from": 0
+  },
+  {
+   "shot": "by",
+   "from": 84
+  }
+ ]
+}

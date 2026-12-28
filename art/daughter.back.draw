@@ -9,16 +9,30 @@ bone handF foreF 168,250 156,252
 bone armN spine 104,190 92,238
 bone foreN armN 92,238 112,246
 bone handN foreN 112,246 124,246
+bone swarmN spine 104,190 94,234
+bone swforeN swarmN 94,234 91,268
+bone swhandN swforeN 91,268 90,283
+bone swarmF spine 176,190 186,234
+bone swforeF swarmF 186,234 189,268
+bone swhandF swforeF 189,268 190,283
 bone legF hip 160,290 161,368
 bone shinF legF 161,368 161,432
 bone footF shinF 161,432 164,452
 bone legN hip 120,290 119,368
 bone shinN legN 119,368 119,432
 bone footN shinN 119,432 116,452
+bone hem spine 140,226 140,276
+bone locks head 140,104 140,170
 ball face head 140,114 44
 
 take armN swap=1 from=like
 take armF swap=1 from=like
+take swfistF swap=1 from=like
+take swfistN swap=1 from=like
+take swcuffF swap=1 from=like
+take swcuffN swap=1 from=like
+take sleeveF swap=1 from=like
+take sleeveN swap=1 from=like
 
 take legF swap=1 from=like
 take sockF swap=1 from=like
@@ -56,7 +70,7 @@ part shortsF navy legF
   line .95 hip taper=.04 : 108,284 109,298! 120,303! 131,298! 131.6,285
   line .95 hip taper=.04 : 149,285 149.6,298! 160,303! 171,298! 172,284
 
-part hoodie hood spine
+part hoodie hood spine+hem
   shape : 122,172 110,176 103,186 100,204 98.6,232 98.4,262! 99.6,274.6! 118,278 140,279 162,278 180.4,274.6! 181.6,262! 181.4,232 180,204 177,186 170,176 158,172 140,170
   shade hoodD : 158,200! 166,214 168,232 164,250 154,262 138,268 100,270! 96,284! 196,284! 196,172! 164,172!
   shade hoodL : 100,190! 104.6,192 103,212 102.6,236 102.6,262! 94,262! 94,196!
@@ -79,7 +93,7 @@ part hooddown hood spine
   line 1.0 taper=.1 : 112,172 124,181 140,184.6 156,181 168,172
   line 1.0 taper=.2 : 140,219 139.4,207 140.4,197
 
-part hair hair head
+part hair hair head+locks
   shape : 90,102 91.6,82 98,64 110,50.6 126,43.6 142,42 158,44.6 172,52 183,66 188.8,84 190.6,104 191,128 191,142 194.4,160! 187,165.6 180,163! 175,170.6 164,172 157,167.4! 149,174 138,174.6 130,168.4! 122,173.4 112,172.4 105,166! 99,167.6 91.6,166 85.6,160! 89,142 89,122
   shade hairD : 158,52! 172,68 178,92 178,118 174,140 162,154 140,160 116,158 98,150 84,156! 84,180! 200,180! 200,84! 180,46!
   shade hairL : 101,74 109,61.6 121,54.4 135,51.8 148,53.4 157,59 145,58.4 131,59 117,63.6 107,74
@@ -93,14 +107,19 @@ part hair hair head
 
 limb legN shinN footN
 limb legF shinF footF
+limb swarmN swforeN swhandN
+limb swarmF swforeF swhandF
 limb armN foreN handN
 limb armF foreF handF
 faces left
 knees toward
 ground 140 455
-rest lid=.42
+rest lid=.42 @armN=pocket @armF=phone
 pose carry armN=0 foreN=0 handN=0 spine=0 head=0
 pose text head=0 spine=0
 pose lookup head=-2 spine=0
 pose gunback spine=0
 pose gunlow spine=0
+
+sway hem .20 .70 7 .04 .14
+sway locks .17 .77 16 .10 .24
