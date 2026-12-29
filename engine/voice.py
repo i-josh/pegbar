@@ -23,8 +23,11 @@ def call(k, path, form=None):
         try:
             with urllib.request.urlopen(urllib.request.Request(API + path, d, h), timeout=60) as r: return json.loads(r.read())
         except urllib.error.HTTPError as e:
-            if e.code == 429 and left: time.sleep(8); continue                                # its queue is full: wait for a place
+            if left and (e.code in (429, 503) or e.code >= 500 and not form): time.sleep(8); continue          # its queue is full, or it is busy: wait. Asking after a take again costs nothing
             raise RuntimeError(f'the voice service says {e.code}: ' + e.read().decode('utf8', 'replace')[:200].replace(k, '***'))
+        except OSError:
+            if form or not left: raise
+            time.sleep(8)
 def make(V, text, feel, out, k):
     """One take. Returns None, or what is wrong with it."""
     t = call(k, '/v3/text-to-speech', dict(text=script(text, feel), voice_id=V.id, speed=V.speed, with_transcript='true'))['task_id']; t0 = time.time()
