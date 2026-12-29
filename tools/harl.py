@@ -155,7 +155,7 @@ line cu3 2.2 c=wools t=.1,.1 g=cap : -76,-158 -76,-86
 line cu4 2.2 c=wools t=.1,.1 g=cap : -10,-158 -8,-90
 line cu5 2.2 c=wools t=.1,.1 g=cap : 60,-156 64,-86
 """
-SOLID = 'solid harl 0:harl.front 40:harl.three 90:harl.side axis=-55 skull=face,look:face part.beard=beard part.cap=cap neck=neck nose=nz,nzs,nzl,nzo eye=wl,wr brow=bl,br bignose=1'
+SOLID = 'solid harl 0:harl.front 40:harl.three 90:harl.side axis=-55 skull=face,look:face part.beard=beard part.cap=cap neck=neck nose=nz,nzs,nzl,nzo eye=wl,wr brow=bl,br bignose=1 lip=mo cheek=chl,chr jaw=bd line=wk1,wk2,wk3'
 BODY = """
 fill rn knit w=2.4 c=ink shade=knits,16,-4 : -62,-452! -74,-478 -62,-502! 0,-510 58,-502! 70,-478 60,-452!
 fill bd coat w=2.6 c=ink : -58,-470! -104,-430 -130,-340 -126,-250 -112,-168! -60,-156 40,-154 104,-168! 126,-240 136,-320 118,-410 62,-468! 0,-456
@@ -193,20 +193,20 @@ Z = .29                                                                         
 def arm(k, p, x, y, s, warp=None, **o):
     """Sleeve, cuff and mitten in one: engine/stride.py grows it out of the coat."""
     near = k == 'n'; c = ('coat', 'coats') if near else ('coats', 'coats'); return S.sleeve(k, p, x, y, s, near, shoulder=(-6, -372), upper=82, fore=84, width=(104, 84, 66), on='bd' if near else None, color=c, cuff=c, hand_=('mitten', 'wool', 'wools') if near else ('mitten', 'wools', 'wools'), size=1.0, line='wools', w=2.6, warp=warp, **o)
-def walk(p, x, y, s, turn='harl@90', arms=None, hold={}, swing={}):
+def walk(p, x, y, s, turn='harl@90', arms=None, hold={}, swing={}, mood=''):
     """One drawing of him at phase p; turn: the head, as stamp takes it: harl@90 ahead, harl@0 at us, man@f12 as the turn called man acts it;
     arms: poses for r (the near one) or l instead of the swing of the walk; hold: what is in them, swing: how far that hangs off, in degrees."""
     lean = S.lean(p); dx, dy, nod = S.head(p, 330); q = lambda i, *v: put(i, x, y, s, '', then(*v))
     P = dict(r=stroll(S, p, True), l=stroll(S, p, False)) | (arms or {}); (far, n1), (n0, near) = (ARMS.draw(k, P[k], 90, x, y, s, on='bd', warp=lean, hold=hold.get(k), swing=swing.get(k, 0)) for k in 'lr'); far = far + n0; near = n1 + near
     sway = S.coat(p, (104, 112)); hd = f'{x + (dx + 6) * s:.2f},{y + (dy - 548) * s:.2f}'
-    return far + S.leg('f', p - .5, x, y - 5 * s, s, False) + S.leg('n', p, x, y, s, True) + [f'      stamp {turn} {hd} {nod - 1:.2f} {Z * s:.4f} only=neck as=h'] + q(BODY, sway, lean) + [f'      stamp {turn} {hd} {nod - 1:.2f} {Z * s:.4f} only=face,look,beard,cap as=h'] + near
+    return far + S.leg('f', p - .5, x, y - 5 * s, s, False) + S.leg('n', p, x, y, s, True) + [f'      stamp {turn} {hd} {nod - 1:.2f} {Z * s:.4f} only=neck as=h'] + q(BODY, sway, lean) + [f'      stamp {turn} {hd} {nod - 1:.2f} {Z * s:.4f} only=face,look,beard,cap as=h {mood}'] + near
 ARMS = Arms(shoulder=(88, -392, 0), upper=88, fore=84, width=(92, 80, 62), coat=('coat', 'coats'), skin=('wool', 'wools'), mitten=True, size=1.12, line='wools', w=2.6, cuff=30, thick=70, marks=dict(chin=(10, -446, 74)), splay=.12)
-def front(x, y, s, poses, turn='harl@0', nod=0, bob=0, hold={}, swing={}):
+def front(x, y, s, poses, turn='harl@0', nod=0, bob=0, hold={}, swing={}, mood=''):
     """Him facing us, with his arms in any pose: engine/arms.py draws them."""
     p = lambda i, **k: put(i, x, y, s, **k); up = lambda i: put(i, x, y + bob * s, s); b, f = [], []; hd = f'{x:.2f},{y + (bob - 546) * s:.2f}'
     for k in sorted(poses, key=lambda k: ARMS.joints(k, poses[k], 0)[0][2][2]): i, j = ARMS.draw(k, poses[k], 0, x, y + bob * s, s, on='bd', hold=hold.get(k), swing=swing.get(k, 0)); b += i; f += j
     far = [re.sub(r'^(\s*\w+ )', r'\1r', l) for l in put(LEG_F, x, y, s, flip=True)]
-    return p(LEG_F) + far + b + [f'      stamp {turn} {hd} {nod:.2f} {Z * s:.4f} only=neck as=h'] + up(BODY_F) + [f'      stamp {turn} {hd} {nod:.2f} {Z * s:.4f} only=face,look,beard,cap as=h'] + f
+    return p(LEG_F) + far + b + [f'      stamp {turn} {hd} {nod:.2f} {Z * s:.4f} only=neck as=h'] + up(BODY_F) + [f'      stamp {turn} {hd} {nod:.2f} {Z * s:.4f} only=face,look,beard,cap as=h {mood}'] + f
 def props():
     ln = lambda d: ['  ' + l for l in d.strip().split('\n')]; return [f'color {k} {v}' for k, v in COL.items()] + ['prop harl.front'] + ln(FRONT) + ['prop harl.three'] + ln(THREE) + ['prop harl.side'] + ln(SIDE) + [SOLID]
 def save(name, L, frames, cuts): open(f'art/{name}.keys', 'w').write('\n'.join(L) + '\n'); json.dump(dict(title=name, kind='keys', art=f'art/{name}.keys', fps=24, frames=frames, size=[1920, 1080], cuts=cuts), open(f'shots/{name}.json', 'w'), indent=1)

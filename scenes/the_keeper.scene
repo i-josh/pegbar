@@ -1,0 +1,47 @@
+title The Keeper
+place sea road
+music waltz
+
+shot road: 5s, far, sunset, push
+  lighthouse dark at 90
+  oriel walks right from 20
+
+shot hail: 4.2s, full, sunset, push, follow oriel
+  oriel walks right from 47
+  0.5 oriel does wave
+  2.9 oriel rests
+
+shot who: 4.4s, full, dusk, push
+  harl stands at 50, holding lantern low
+  0.5 harl looks left
+  1.2 harl feels suspicious
+  1.3 harl lifts lantern
+
+shot face: 6s, close, dusk, push
+  harl stands at 58, holding lantern high, looking left, feeling suspicious
+  2 harl feels surprised
+  2.1 mark tune
+  3.3 harl feels happy
+  4.9 harl nods
+
+shot smile: 3s, close, dusk, push, follow oriel
+  oriel walks right from 48
+  0.3 oriel looks at us
+  1.2 oriel feels delighted
+
+shot both: 5s, wide, dusk, push
+  oriel walks right from -8 to 42
+  harl stands at 72, holding lantern high, looking left, feeling happy
+  0.7 harl does wave
+  2.8 harl rests
+
+shot along: 5s, wide, evening, push, follow oriel
+  oriel walks right from 62, feeling content
+  harl walks right from 35, holding lantern, feeling content
+  1.6 harl feels happy
+
+shot light: 6.4s, far, night, pull
+  lighthouse dark at 78
+  1.4 lighthouse lights
+  oriel walks right from 26 to 47
+  harl walks right from 16 to 36, holding lantern, feeling happy

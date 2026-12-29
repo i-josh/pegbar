@@ -74,15 +74,18 @@ def flesh(sh, F, at, z, view, mitten=False):
         a, b = c[1] - c[0], c[2] - c[1]; bent = sh[k] > .42 or float(a @ b) < .55 * np.hypot(*a) * np.hypot(*b)          # a straight finger is one shape, a bent one folds over itself
         if not bent or mitten: parts.append((np.mean(d), f'f{k}', pill(c, r), root)); continue
         parts.append(((d[0] + d[1]) / 2, f'f{k}', pill(c[:2], r[:2]), root)); parts.append((np.mean(d[1:]) + .3 * z, f'f{k}', pill(c[1:], r[1:]), G.Point(c[1]).buffer(r[1] * 1.12)))
+    fold = mitten and np.mean(sh[:4]) > .42                                                  # in a mitten the fingers fold over as one piece
+    if fold:
+        fs = [p for p in parts if p[1][0] == 'f']; base = unary_union([G.Point(view(W(J[0]))[:2]).buffer(R[0] * z * 1.5) for J, R in H[:4]]).convex_hull; parts = [p for p in parts if p[1][0] != 'f'] + [(float(np.mean([p[0] for p in fs])), 'fold', unary_union([p[2] for p in fs]).convex_hull.buffer(-3 * z).buffer(3 * z), base)]
     q = [view(p) for p in W([H[4][0][0], H[4][0][1] * .9 + H[4][0][0] * .1, (31, 15, 0), (12, 4, 0)])]; web = unary_union([G.Point(p[:2]).buffer(t * z * p[3]) for p, t in zip(q, (7, 5.5, 4, 4))]).convex_hull      # the skin between thumb and hand
     parts.sort(key=lambda p: p[0]); U = unary_union([p[2] for p in parts] + [web]); a, b, e = (1.6, 2.6, 1.) if not mitten else (3.5, 8., 4.5); U = big(big(U.buffer(a * z).buffer(-b * z)).buffer(e * z)); inn = U.buffer(-1.3 * z); L = []
     for i, (_, n, p, root) in enumerate(parts):
-        if mitten and n != 'thumb': continue
+        if mitten and n not in ('thumb', 'fold'): continue
         near = unary_union([q[2] for q in parts[i + 1:]] or [G.Point(1e6, 1e6)]); e = p.exterior if hasattr(p, 'exterior') else p.boundary; e = e.intersection(inn).difference(near.buffer(.15))
         if root is not None: e = e.difference(root)
         else: e = e.difference(unary_union([q[3] for q in parts if q[3] is not None] + [q[2] for q in parts if q[1] == 'thumb'] + [wrist.buffer(2 * z)]))
         L += [(n, q) for q in strands(e) if np.hypot(*np.diff(q, axis=0).T).sum() > (7 if n != 'palm' else 12) * z]
-    n = view(at + F[2] * 10)[2] - view(at)[2]; grip = [p for p in parts if p[1][0] == 'f' or (p[1] == 'thumb' and p[0] > view(W(V(33, 2, 8)))[2])]; over = unary_union([p[2] for p in grip]).intersection(U); roots = unary_union([p[3] for p in grip])
+    n = view(at + F[2] * 10)[2] - view(at)[2]; grip = [p for p in parts if p[1][0] == 'f' or p[1] == 'fold' or (p[1] == 'thumb' and p[0] > view(W(V(33, 2, 8)))[2])]; over = unary_union([p[2] for p in grip]).intersection(U); roots = unary_union([p[3] for p in grip])
     if n > 6 and not mitten and max(sh[:4]) < .5: L.append(('life', np.array([view(p)[:2] for p in W([(30, 11, 4), (24, 3, 5), (14, .5, 5), (5, 2, 4)])])))
     if n < -5 and not mitten and .1 < np.mean(sh[:4]) < .6: L += [('kn', np.array([view(p)[:2] for p in W([(a - 1.5, l + 2.6, -4), (a + .6, l, -4), (a - 1.5, l - 2.6, -4)])])) for a, l, *_ in FINGERS[1:3]]
     core = unary_union([p[2] for p in parts if p[1] != 'palm'] + [unary_union([G.Point(view(p)[:2]).buffer(3.4 * z) for p in W([c for c in C if c[0] > 15])]).convex_hull]); core = SimpleNamespace(rest=core, over=over, roots=roots); return U, L, core

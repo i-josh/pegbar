@@ -101,6 +101,7 @@ class Stride:
     def __init__(s, leg=274., hip=295., stride=176., stand=.6, bob=6., heel=20., push=46., lift=13., swing=.5, elbow=.3, back=-.2, width=(74, 56, 44), shoe=1., lean=.06, hem=-190., waist=-400., colors=None):
         s.bone, s.hip, s.stride, s.stand, s.bob, s.heel, s.push, s.up, s.swing, s.elbow, s.back, s.width, s.shoe, s.tilt, s.hem, s.waist = leg / 2, hip, stride, stand, bob, heel, push, lift, swing, elbow, back, width, shoe, lean, hem, waist
         s.colors = colors or dict(near=('boot', 'boots', 'leg', 'legs'), far=('boots', 'straps', 'legs', 'ink'))
+    settle = 0.                                                                            # 1: standing, at the phases stand/2 and stand/2 + .5, where the feet pass each other
     def pace(s, z=1., fps=24, cycle=24): return s.stride / s.stand / cycle * z * 24 / fps
     def foot(s, p):
         """Ankle (from the point on the ground under the hips) and tilt of the boot at phase p. On the ground it moves back at a steady pace, rolling heel to toe."""
@@ -108,9 +109,10 @@ class Stride:
         def down(q):
             a = lift(q); g = s.stride * (.5 - q / ST); piv = HE if a < 0 else TO; dx, dy = rot(a, -piv, -UP); return g + piv + dx, dy, a
         if p < ST: return down(p)
+        if s.settle: q = s.settle; s.settle = 0.; X, Y, A = s.foot(p); s.settle = q; return X + (14 - X) * q, Y + (-38 * k - Y) * q, A * (1 - q)          # coming to a stand: the free foot is put down beside the other
         u = (p - ST) / (1 - ST); x0, y0, a0 = down(ST - 1e-6); x1, y1, a1 = down(0); v = -s.stride / ST * (1 - ST); h = lambda a, b, m, n: (2 * u ** 3 - 3 * u ** 2 + 1) * a + (u ** 3 - 2 * u ** 2 + u) * m + (3 * u ** 2 - 2 * u ** 3) * b + (u ** 3 - u ** 2) * n
         return h(x0, x1, v * .8, v * .8), h(y0, y1, -30, 40) - s.up * math.sin(math.pi * u) ** 2, a0 + (a1 - a0) * ease(u * 1.12)
-    def hips(s, p): return -s.hip - s.bob * math.cos(4 * math.pi * (p - .33)), 3 * math.cos(4 * math.pi * (p - .05))
+    def hips(s, p): return -s.hip - s.bob * math.cos(4 * math.pi * (p - .33)) - s.settle * .6 * max(0, 2 * s.bone - s.hip + 38 * s.shoe - s.bob), 3 * math.cos(4 * math.pi * (p - .05))
     def joints(s, p, near):
         hy, hx = s.hips(p if near else p - .5); ax, ay, a = s.foot(p); hx -= 8 if near else -4; A = s.bone; D = math.hypot(ax - hx, ay - hy); d = min(D, 2 * A - .4); t = math.atan2(ay - hy, ax - hx) - math.acos(d / 2 / A); return (hx, hy), (hx + A * math.cos(t), hy + A * math.sin(t)), (ax, ay, a), D - 2 * A
     def knee(s, p, near): return s.joints(p, near)[1]
@@ -164,4 +166,33 @@ class Stride:
         if slip > .2: bad.append(f'planted feet slide {slip:.1f} a frame')
         if deep > 1: bad.append(f'planted feet are {deep:.1f} off the ground')
         if over > s.bone * .03: bad.append(f'the leg is {over:.0f} too short for this stride: lower hip= or shorten stride=')
+        return bad
+class Gait:
+    """Someone who sets off, walks and stops, frame by frame: x, the phase of the walk and how far the figure has settled. scale: of the figure; marks: (frame, x to walk to, None: on and on).
+    walking: is on the way already when the shot begins. The planted foot never slides: the phase follows the ground."""
+    def __init__(g, S, scale, frames, x, marks=(), walking=False, cycle=28, up=12, down=18):
+        rest = S.stand / 2; per = S.stride / S.stand * scale; v = per / cycle; g.v, g.x, g.phase, g.settle, g.steps = v, [], [], [], []; M = sorted(marks); st = not walking; X, p = x, rest; f0 = 0; n = 0
+        def put(f, X, p, w): g.x.append(X); g.phase.append(p); g.settle.append(w)
+        far = lambda d: 1 - ease(min(1, max(0, d) / .19))
+        while len(g.x) < frames:
+            if n >= len(M): put(0, X, p, 1. if st else 0.); continue
+            t, to, n = M[n][0], M[n][1], n + 1
+            while len(g.x) < min(t, frames): put(0, X, p, 1.)
+            D = v * (frames + 40) if to is None else abs(to - X); a = up if st else 0; b = 0 if to is None else down
+            if st and to is not None: D = max(1, round(D / per * 2)) * per / 2                       # whole steps, so that both ends are a stand
+            k = min(1, D / max(1e-6, v * (a + b) / 2)); a, b = a * k, b * k; T = D / v + (a + b) / 2; P = D / per; p0 = p if st else rest - P; q0 = p0; X0 = X; j = 0
+            while len(g.x) < frames and j < T:
+                s = (j * j / (2 * a) if j < a else j - a / 2 if j < T - b else T - b - a / 2 + (b - (T - j) ** 2 / b) / 2) * v; q = p0 + s / per
+                put(0, X0 + s, q, max(far(q - p0) if st else 0., far(p0 + P - q) if to is not None else 0.)); j += 1
+            X, p, st = X0 + D, p0 + P, True
+        g.steps = [f for f in range(1, frames) for o in (0, .5) if math.floor(g.phase[f] + o) > math.floor(g.phase[f - 1] + o)] + [f for f in range(1, frames) if g.settle[f] >= .97 > g.settle[f - 1] and g.phase[f] != g.phase[0]]
+        g.ends = (g.x[0], g.x[-1])
+    def check(g, S, scale):
+        """A flat foot that slides over the ground, or a jump on the way in or out of a stand."""
+        bad = []
+        for f in range(1, len(g.x)):
+            for o in (0, .5):
+                a, b = (g.phase[f - 1] - o) % 1, (g.phase[f] - o) % 1
+                if .1 < a <= b < .36 and abs(g.x[f] - g.x[f - 1] + scale * (S.foot(b)[0] - S.foot(a)[0])) > .6: bad.append(f'{f}: a planted foot slides')
+            if abs(g.x[f] - g.x[f - 1]) > g.v * 1.05: bad.append(f'{f}: a leap of {abs(g.x[f] - g.x[f - 1]):.0f}')
         return bad

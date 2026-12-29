@@ -19,6 +19,30 @@ Needs Python 3.12 and FFmpeg.
     .venv/bin/python sheet.py hands out/hands.png                           # every hand pose
     .venv/bin/python sheet.py shot out/poses.png shots/goodbye.json 30,60   # poses from a shot
 
+## A film from one page
+
+Whoever directs, a person or an AI, writes one page of plain lines; the engine works out steps, stops, arcs, blinks, the swing of a lantern, light, sea, footsteps and music.
+
+```
+python direct.py words                              # everything a page can say
+python direct.py scenes/asleep.scene --look         # check it and see three frames of every shot
+python direct.py scenes/asleep.scene --render       # the film
+```
+
+```
+shot finds: 5.4s, wide, evening, push
+  harl stands at 68 facing us, holding lantern low, feeling asleep
+  oriel walks right from -8 to 38
+  3.6 oriel feels suspicious
+  4.2 oriel does hip
+```
+
+Places across the picture run from 0 to 100; a number in front is a second within the shot. What a page asks for and the engine cannot do is said with its line and what there is instead, and nothing is drawn. `engine/scene.py` reads and stages, `engine/score.py` lays the music on the marks `tune` and `swell`, `tools/book.py` is the library: to add a character or a place, add it there. So far: Oriel, Harl, the sea road with its lighthouse, one lantern. `scenes/the_keeper.scene` is The Keeper as one page.
+
+The drawings of these films are large and not kept in git. `python direct.py scenes/NAME.scene` writes them again, with the sound; for the first Keeper it is `python tools/keeper.py` and `python tools/keeper_sound.py`.
+
+A figure seen from the side can set off, walk and stop (`Gait` in `engine/stride.py`; its check refuses a planted foot that slides). It cannot turn its body round within a shot: cut instead.
+
 ## Layout
 
 | File | Role |
@@ -218,6 +242,17 @@ or a `mitten`; `pose()` makes more. `Act([(0, 'rest'), (20, 'wave', 12)], arms).
     .venv/bin/python tools/lantern.py                           # a wave in mid-walk, a lantern lifted and carried: writes shots/lantern.json
 
 `python -m engine.keys shots/NAME.json` reports an arm that is pasted onto a body instead of growing out of it, a hand that has left its sleeve or leaps, and an arm that jumps from under a cape to over it.
+
+**Expressions.** `stamp harl@20 640,300 0 .3 mood=smile:.8,wide:.2,gaze:.4/0` puts a mood on any turned head, mixed from weights: `smile`, `squint`, `wide`, `brow`, `worry`, `frown`, `shut`, `drop`, `gaze`.
+`engine/face.py` moves the drawn eyes, brows, moustache or mouth, cheeks and wrinkles, so one set of drawings gives every face; `mix(marks)(f)` acts them over a shot. The check tries every mood on every view
+for crossed lids, a lost pupil or a brow over an eye.
+
+**Evening light.** `fx dusk` darkens what lies below it, `fx lamp` is a flame and the warm light it throws, `fx sweep` a lighthouse beam (`engine/energy.py`). `mirror 640` in a layer turns its drawings round.
+
+**Sound.** `engine/sound.py` makes instruments, sea, wind and steps from numbers, without samples. A shot with `"sound": "out/NAME.wav"` gets that track when `render.py` renders it.
+
+    .venv/bin/python tools/keeper.py            # The Keeper, 38 s with both characters: writes art/keeper.keys and shots/keeper.json
+    .venv/bin/python tools/keeper_sound.py      # its music and sound: writes out/keeper.wav; run it before rendering
 
 **Two characters on it.** [tools/oriel.py](tools/oriel.py): Oriel Vane, a storm courier (four views, six moods, a walk). [tools/harl.py](tools/harl.py): Harl, who keeps
 the light, with three drawings of his head. `python tools/oriel.py`, then `tools/harl.py`, then `tools/turning.py` write `art/` and `shots/`.

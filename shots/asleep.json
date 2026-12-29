@@ -1,0 +1,51 @@
+{
+ "title": "Asleep on Watch",
+ "kind": "keys",
+ "art": "art/asleep.keys",
+ "scene": "scenes/asleep.scene",
+ "sound": "out/asleep.wav",
+ "fps": 24,
+ "frames": 912,
+ "size": [
+  1920,
+  1080
+ ],
+ "fade": [
+  14,
+  26
+ ],
+ "cuts": [
+  {
+   "shot": "road",
+   "from": 0
+  },
+  {
+   "shot": "snooze",
+   "from": 120
+  },
+  {
+   "shot": "finds",
+   "from": 216
+  },
+  {
+   "shot": "idea",
+   "from": 346
+  },
+  {
+   "shot": "call",
+   "from": 432
+  },
+  {
+   "shot": "wakes",
+   "from": 542
+  },
+  {
+   "shot": "laugh",
+   "from": 638
+  },
+  {
+   "shot": "light",
+   "from": 744
+  }
+ ]
+}

@@ -394,6 +394,10 @@ def armed(arms, turn, x, y, s, pre='', warp=None, hold={}, swing={}):
     b, f = [], []; at = lambda k: ARMS34 if 0 < turn < 90 and k == 'l' else ARMS
     for k in sorted(arms, key=lambda k: at(k).joints(k, arms[k], turn)[0][2][2]): i, j = at(k).draw(k, arms[k], turn, x, y, s, on=pre + 'cape', cape=pre + 'cape', pre=pre, warp=warp, hold=hold.get(k), swing=swing.get(k, 0)); b += i; f += j
     return b, f
+def facing(x, y, s, poses, face, nod=0, bob=0, hold={}, swing={}):
+    """Her facing us with her arms in any pose and the head as a solid. face: how it is stamped (h@20, or a turn), and its mood."""
+    p = lambda i, w=None: put(i, x, y + bob * s, s, '', w); A = armed(poses, 0, x, y + bob * s, s, hold=hold, swing=swing); q = lambda a, b: (a * .88, b); hd = lambda only, m='': [f'      stamp {face[0]} {x:.2f},{y + (bob - 560) * s:.2f} {nod:.2f} {.22 * s:.4f} only={only} {m}']
+    return put(CAN, x - 78 * s, y + (bob - 506) * s, s * .92, turn=-17) + hd('back') + put(LEGS, x, y, s, '', dims(s)) + p(COLLAR) + hd('neck,face,look', face[1]) + A[0] + p(but(COAT, 'hd', 'sl'), q) + p(CAPE, q) + p(COLLARF, dims(s, .96)) + hd('hair') + A[1]
 def front(x, y, s=1., mood='calm', pre='', wind=None, sway=None, glow=1, arms=None):
     q = sway or (lambda a, b: (a, b)); w = lambda a, b: (lambda c, d: (c * .88, d))(*q(a, b)); p = lambda i, w=None: put(i, x, y, s, pre, w); a, b, c = head(mood, x, y - 560 * s, .22 * s, pre, wind); A = armed(arms, 0, x, y, s, pre) if arms else None
     return put(CAN, x - 78 * s, y - 506 * s, s * .92, pre, turn=-17) + a + p(LEGS, dims(s)) + p(COLLAR) + b + (p(COAT, w) + p(CAPE, w) if arms is None else A[0] + p(but(COAT, 'hd', 'sl'), w) + p(CAPE, w)) + p(COLLARF, dims(s, .96)) + c + (A[1] if arms else [])
@@ -496,11 +500,11 @@ S = Stride(leg=274, hip=295, stride=176)
 def sleeve(k, p, x, y, s, near=True, on='bd', **o):
     """Her raincoat sleeve, grown out of the coat under the cape; the hand comes out of the cuff."""
     c, d = (('coat', 'coats'), ('skin', 'skinsh')) if near else (('coats', 'coatd'), ('skinsh', 'skindk')); return S.sleeve(k, p, x, y, s, near, width=(62, 62, 60), on=on if near else None, color=c, cuff=c, hand_=('relaxed',) + d, size=.8, **o)
-def walk(p, x, y, s, hair=20, arms=None, hold={}, swing={}):
+def walk(p, x, y, s, hair=20, arms=None, hold={}, swing={}, face=None):
     """One drawing of her walking at phase p, in layers from back to front, all in one list. arms: poses for r (the near one) or l instead of the swing of the walk; hold: what is in them."""
     lean, w = S.lean(p), wind(hair, 4 * math.pi * p); hx, up = S.rise(p); dx, dy, nod = S.head(p, 271); tp = 2 * math.pi; h = lambda i, v=None: put(i, x + (15 + dx) * s, y + (-560 + dy) * s, .22 * s, '', v, turn=nod); p_ = lambda i, *v: put(i, x, y, s, '', then(*v))
     A = armed(dict(r=stroll(S, p, True), l=stroll(S, p, False)) | (arms or {}), 90, x, y, s, '', lean, hold, swing); lag = 2 * math.cos(tp * 2 * (p - .16)) * 2.2
-    return put(CAN, x + (-78 + hx + 9) * s, y + (-440 + up + lag) * s, s * .92, turn=-8 + 1.4 * math.cos(tp * 2 * (p - .2))) + h(HSIDE_B, w) + h(FSIDE) + A[0] + S.leg('f', p - .5, x, y - 5 * s, s, False) + S.leg('n', p, x, y, s, True) + p_(rest(SIDE, 'bd', 'bnd'), S.coat(p), lean) + p_(SCAPE, S.cape(p), lean) + h(HSIDE_F, w) + A[1]
+    return put(CAN, x + (-78 + hx + 9) * s, y + (-440 + up + lag) * s, s * .92, turn=-8 + 1.4 * math.cos(tp * 2 * (p - .2))) + h(HSIDE_B, w) + (h(FSIDE) if face is None else h([l for l in FSIDE.split('\n') if ' colb ' in l]) + [f'      stamp {face[0]} {x + (15 + dx) * s:.2f},{y + (-560 + dy) * s:.2f} {nod:.2f} {.22 * s:.4f} only=neck,face,look {face[1]}']) + A[0] + S.leg('f', p - .5, x, y - 5 * s, s, False) + S.leg('n', p, x, y, s, True) + p_(rest(SIDE, 'bd', 'bnd'), S.coat(p), lean) + p_(SCAPE, S.cape(p), lean) + h(HSIDE_F, w) + A[1]
 def cycle_sheet():
     """The walk laid out drawing by drawing, to be checked before it is staged."""
     o = header() + ['shot w', '  layer bg', '    key A', '      fill bg d9cdbb : -50,-50! 1330,-50! 1330,770! -50,770!', '      line gr 1.5 c=8a7a70 t=0,0 : -20,340 1300,340', '      line gr2 1.5 c=8a7a70 t=0,0 : -20,700 1300,700']
@@ -633,7 +637,7 @@ def views(mood='calm', pre='h'):
              three=tag(B34, 'back') + tag(part(f34, isn), 'neck') + tag(part(f34, lambda n: not isn(n)), 'face') + tag(look34(mood), 'look') + tag(R34, 'hair'),
              side=tag(HSIDE_B, 'back') + tag(part(side_, isn), 'neck') + tag(part(side_, lambda n: not isn(n) and n not in lk), 'face') + tag(part(side_, lambda n: n in lk), 'look') + tag(HSIDE_F, 'hair'))
     return sum([[f'prop {pre}.{n}'] + L for n, L in V.items()], [])
-SOLID = 'axis=-50 skull=face,look:face hair=back,hair neck=neck nose=nosh,no1,no2,nos eye=wl,wr mouth=m1 brow=bl,br,brr same90=sb:hb,sf:fr,sfs:frs,sfl:frl,sfl2:frl2,ss:st,sss:sts,brr:bl,wr:wl,ir:il,idr:idl,pr:pl,hr:hl,lr:ll,lar:lal,lbr:lbl,lcr:lcl,sk1:tk1,sk2:tk2,sk3:tk3,sk4:tk4,sw1:fw1,sw2:fw2,sfl3:fl1,sfl4:fl2,nl:nr join0=jr:jl+jc+jr same0=hk1:tk1,hk2:tk2,hk3:tk3,hk4:tk4,hk5:tk5,hk6:tk6'
+SOLID = 'axis=-50 skull=face,look:face hair=back,hair neck=neck nose=nosh,no1,no2,nos eye=wl,wr mouth=m1 lip=m1,m2,ms brow=bl,br,brr same90=m2:ms,sb:hb,sf:fr,sfs:frs,sfl:frl,sfl2:frl2,ss:st,sss:sts,brr:bl,wr:wl,ir:il,idr:idl,pr:pl,hr:hl,lr:ll,lar:lal,lbr:lbl,lcr:lcl,sk1:tk1,sk2:tk2,sk3:tk3,sk4:tk4,sw1:fw1,sw2:fw2,sfl3:fl1,sfl4:fl2,nl:nr join0=jr:jl+jc+jr same0=hk1:tk1,hk2:tk2,hk3:tk3,hk4:tk4,hk5:tk5,hk6:tk6'
 def figures():
     """The whole figure from each side, marked so that the check can tell head from body."""
     o = []

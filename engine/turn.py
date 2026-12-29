@@ -293,7 +293,7 @@ def check(name, S, used=None):
     for a in S.props:
         if a and abs(sk[a][3] - sk[0][3]) > .025 * H: say(f'the chin is {abs(sk[a][3] - sk[0][3]) / H:.0%} of a head {"lower" if sk[a][3] > sk[0][3] else "higher"} in the {lab(a)} view')
         if a and abs(tops[a] - tops[0]) > .035 * H: say(f'the crown is {abs(tops[a] - tops[0]) / H:.0%} of a head {"higher" if tops[a] < tops[0] else "lower"} in the {lab(a)} view')
-        for m in o['marks']:
+        for m in (m for m in o['marks'] if m not in ('lip', 'cheek', 'jaw', 'line')):          # those say what an expression moves (engine/face.py); a beard is no landmark
             f, q = box(0, m), box(a, m)
             if not a or not f or not q: continue
             d = np.mean([p[:, 1].mean() for p in q]) - np.mean([p[:, 1].mean() for p in f])

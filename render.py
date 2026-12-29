@@ -67,5 +67,5 @@ if __name__ == '__main__':
         n = len(fr); cols = min(3, n); w, h = 960, 540; s = skia.Surface(cols * w, math.ceil(n / cols) * h); c = s.getCanvas()
         for i in range(n): c.drawImageRect(skia.Image.open(f'{tmp}/{i:05d}.jpg'), skia.Rect.MakeXYWH(i % cols * w, i // cols * h, w, h), stage.SMP)
         s.makeImageSnapshot().save(out, skia.kPNG)
-    else: subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(shot['fps']), '-i', f'{tmp}/%05d.jpg', '-c:v', 'libx264', '-crf', '15', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], check=True)
+    else: subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(shot['fps']), '-i', f'{tmp}/%05d.jpg', *(['-i', shot['sound'], '-c:a', 'aac', '-b:a', '256k', '-shortest'] if len(sys.argv) < 4 and os.path.exists(shot.get('sound', '')) else []), '-c:v', 'libx264', '-crf', '15', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], check=True)
     shutil.rmtree(tmp); print(f'{len(fr)} frames in {time.time() - t:.1f}s')

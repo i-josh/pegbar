@@ -1,0 +1,51 @@
+{
+ "title": "keeper",
+ "kind": "keys",
+ "art": "art/keeper.keys",
+ "fps": 24,
+ "frames": 920,
+ "size": [
+  1920,
+  1080
+ ],
+ "cuts": [
+  {
+   "shot": "road",
+   "from": 0
+  },
+  {
+   "shot": "her",
+   "from": 120
+  },
+  {
+   "shot": "him",
+   "from": 220
+  },
+  {
+   "shot": "face",
+   "from": 324
+  },
+  {
+   "shot": "smile",
+   "from": 468,
+   "start": 16
+  },
+  {
+   "shot": "both",
+   "from": 546
+  },
+  {
+   "shot": "along",
+   "from": 638
+  },
+  {
+   "shot": "light",
+   "from": 770
+  }
+ ],
+ "fade": [
+  14,
+  26
+ ],
+ "sound": "out/keeper.wav"
+}

@@ -3,6 +3,9 @@
 Used from a .keys file, in the order things lie, back to front:
   fx nerve v=100 ground=0:520,40:505           the ground rushing by at v a frame; ground = frame:height
   fx beam head=0:1095,119:783 y=283 w=17       a beam from the left edge to its head
+  fx dusk c=5a6aa8 to=39406e a=0:.2,90:.5      evening over everything below it in the list; a= how much, may move
+  fx lamp p=300,420 r=260 a=.6                 a flame and the light it throws on what is near. p=x,y|x,y|... has one place a frame
+  fx sweep p=1150,300 at=40 turn=120 a=.6      a lighthouse beam, lit on frame 40, once round in 120 frames
   fx splash at=24 p=560,520 s=1 v=100          bursts on frame 24 and is left behind at v a frame. The nerve gives way under it
 Shapes are cut like an effects animator cuts them, hard edged and hot in the middle; the glow comes after."""
 import math, skia
@@ -112,4 +115,27 @@ class Fx:
         if kind not in KINDS: raise ValueError(f'no effect called {kind}: ' + ', '.join(KINDS))
         s.kind, s.o, s.name, s.sheet, s.keys = kind, o, 'fx ' + kind, [], {}
     def draw(s, c, f, S): KINDS[s.kind](c, f, s.o, S)
-KINDS = {'beam': beam, 'splash': splash, 'nerve': nerve}
+def dusk(c, f, o, S):
+    """Evening over all that is painted so far."""
+    a = track(o.get('a', '.5'), f); y0, y1 = (float(v) for v in o.get('y', '0,720').split(',')); w = np.array([255.] * 3); mix = lambda q: '#%02x%02x%02x' % tuple(int(round(v)) for v in w + (np.array([int(q[i:i + 2], 16) for i in (0, 2, 4)]) - w) * a)
+    c.drawPaint(skia.Paint(BlendMode=skia.BlendMode.kMultiply, Shader=skia.GradientShader.MakeLinear([skia.Point(0, y0), skia.Point(0, y1)], [col(mix(o.get('c', '5a6aa8'))), col(mix(o.get('to', o.get('c', '5a6aa8'))))])))
+def spot(p, f):
+    q = p.split('|')
+    if len(q) == 1: return tuple(float(v) for v in p.split(','))
+    return tuple(float(v) for v in q[min(f, len(q) - 1)].split(','))
+def lamp(c, f, o, S):
+    """A flame and what it lights: warm on whatever is near, brightest at the glass, never quite steady."""
+    x, y = spot(o['p'], f); r, a = float(o.get('r', 260)), track(o.get('a', '.6'), f); n = 1 + .05 * float(noise(f / 5., 4)) + .03 * float(noise(f / 1.7, 9)); h = o.get('c', 'ff9e42')
+    for R, k, m in ((r * n, a, skia.BlendMode.kColorDodge), (r * 1.5 * n, a * .42, skia.BlendMode.kScreen), (r * .26 * n, a * .8, skia.BlendMode.kScreen)):
+        d = .55 if m == skia.BlendMode.kColorDodge else 1; c.drawPaint(skia.Paint(BlendMode=m, Shader=skia.GradientShader.MakeRadial(skia.Point(x, y), R, [col('#' + h, min(1, k * v * d)) for v in (1, .52, .17, 0)], [0, .3, .65, 1])))
+def sweep(c, f, o, S):
+    """The beam of a lighthouse going round: long when it lies across the picture, a flare when it looks at us."""
+    x, y = (float(v) for v in o['p'].split(',')); g = f - float(o.get('at', 0)); a = track(o.get('a', '.6'), f)
+    if g < 0 or a <= 0: return
+    t = 2 * math.pi * g / float(o.get('turn', 120)) + math.radians(float(o.get('from', 60))); on = min(1, g / 14); L, h = float(o.get('l', 1500)), o.get('c', 'ffe9b0')
+    for k in (0, math.pi):
+        u = math.cos(t + k); toward = max(0, math.sin(t + k)); X = x + L * u; d = L * .010 + abs(u) * L * .05 + toward * L * .035; rise = -toward * L * .012
+        for w, q, b in ((1.5, .34, 9), (.8, .5, 3)):
+            p = poly(np.array([(x, y - 2), (X, y + rise - d * w), (X, y + rise + d * w), (x, y + 2)])); s = skia.Paint(AntiAlias=True, BlendMode=skia.BlendMode.kScreen, MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, b), Shader=skia.GradientShader.MakeLinear([skia.Point(x, y), skia.Point(X if abs(X - x) > 1 else x + 1, y)], [col('#' + h, a * on * q * v) for v in (1, .45, 0)], [0, .45, 1])); c.drawPath(p, s)
+        flare = toward ** 14; c.drawPaint(skia.Paint(BlendMode=skia.BlendMode.kScreen, Shader=skia.GradientShader.MakeRadial(skia.Point(x, y), 34 + 170 * flare, [col('#' + h, a * on * v * (.45 + .55 * flare)) for v in (1, .3, 0)], [0, .3, 1])))
+KINDS = {'beam': beam, 'splash': splash, 'nerve': nerve, 'dusk': dusk, 'lamp': lamp, 'sweep': sweep}

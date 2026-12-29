@@ -36,12 +36,14 @@ Nothing here has joints. An animator draws keys; the engine fills the frames bet
       key B like A                     starts as a copy of A: redraw what changes, drop NAME, or move GROUP|* dx,dy turn grow
       put gun 700,260 61 1             a prop, drawn once in a block of its own (prop gun, then its items lying flat), set at x,y, turned, scaled, flip for its mirror image
       stamp head@22 640,300 0 .8       a head turned 22 degrees: a solid, made of its front and side views (engine/turn.py)
+      stamp head@0 640,300 0 .8 mood=smile:.7,wide:.3    an expression, mixed from weights (engine/face.py)
       stamp ori@f12 ...   shoot ori 600,300 .8 0-84 only=hair      a head as a turn of the shot acts it; the turn itself is one line in the shot:
                                        turn ori 0:h@0 18:h@48 58:h@20   (engine/turn.py)
       sheet 0 A  20 B/6  31 C/4out     exposure sheet: B is reached on frame 20 after 6 frames of inbetweens; out, in or lin sets the spacing.
                                        No number: it pops.  12-40 A,B:2 cycles.  on=1 shoots this layer on ones (twos is normal), boil=.4 is how alive a held line is
     fx beam head=0:900,60:700 y=280    moving light: beam, splash, nerve. What each takes is at the top of engine/energy.py
       path 0:500,390 6:520,380         (in a layer) carries the drawings along: frame:x,y. Draw them round 0,0
+      mirror 640                       (in a layer) all its drawings the other way round, about x=640: a figure drawn turning right turns left
       edge ffd0d8 1.6 -1,-1            (in a layer) a line of light just inside the outline, strongest on the side it comes from
     bolt 12-15 9 : x,y x,y             lightning, redrawn every other frame
     negative 11-12                     the flash
@@ -57,7 +59,7 @@ from .cel import parse
 from .geom import spline
 from .draw import paint, poly, col, rgb
 from .energy import Fx, noise, sliver
-from . import turn
+from . import face, turn
 SMP = skia.SamplingOptions(skia.CubicResampler.Mitchell())
 
 class Item:
@@ -67,7 +69,7 @@ class Item:
     def copy(s): n = object.__new__(Item); n.__dict__ = dict(s.__dict__); n.P = s.P.copy(); return n
 class Key(dict): pass
 class Layer:
-    def __init__(s, name): s.name, s.keys, s.sheet, s.air, s.on, s.boil, s.order, s.path, s.edge = name, {}, [], [], 2, .4, [], [], None
+    def __init__(s, name): s.name, s.keys, s.sheet, s.air, s.on, s.boil, s.order, s.path, s.edge, s.mirror = name, {}, [], [], 2, .4, [], [], None, None
 class Shot:
     def __init__(s, name): s.name, s.layers, s.sky, s.clouds, s.rain, s.cam, s.bolts, s.neg, s.fx, s.lean = name, [], [], .08, 0, [], [], [], [], .36
 
@@ -75,7 +77,7 @@ class Shot:
 def load(fn):
     """A .keys file, read. What was worked out is kept in .cache until the file or the engine changes, so that the workers of a render need not do it again each."""
     if __name__ == '__main__': return read(fn)
-    import hashlib, os, pickle; d = os.path.dirname(__file__); h = hashlib.md5(open(fn, 'rb').read() + b''.join(open(f'{d}/{n}.py', 'rb').read() for n in ('keys', 'turn', 'cel', 'geom', 'energy'))).hexdigest()[:12]; c = f'.cache/keys_{os.path.basename(fn)[:-5]}_{h}.pkl'
+    import hashlib, os, pickle; d = os.path.dirname(__file__); h = hashlib.md5(open(fn, 'rb').read() + b''.join(open(f'{d}/{n}.py', 'rb').read() for n in ('keys', 'turn', 'face', 'cel', 'geom', 'energy'))).hexdigest()[:12]; c = f'.cache/keys_{os.path.basename(fn)[:-5]}_{h}.pkl'
     try: return pickle.load(open(c, 'rb'))
     except (OSError, EOFError, pickle.UnpicklingError): pass
     B = read(fn)
@@ -86,7 +88,7 @@ def load(fn):
     except OSError: pass
     return B
 def read(fn):
-    B = dict(size=(1280, 536), clean=0, film=True, colors={}, shots={}, props={}, solids={}, used={}); S = L = K = None; F = None
+    B = dict(size=(1280, 536), clean=0, film=True, colors={}, shots={}, props={}, solids={}, used={}, moods=set()); S = L = K = None; F = None
     from collections import deque
     Q = deque(enumerate(open(fn), 1)); T = {}
     while Q:
@@ -113,6 +115,7 @@ def read(fn):
             elif h in ('air', 'dusk'): a, b = ([float(v) for v in q.split(',')] for q in w[1:3]); L.air.append((a, b, w[3], float(w[4]), float(w[5]), h == 'air'))
             elif h == 'fx': S.layers.append(Fx(w[1], dict(q.split('=', 1) for q in w[2:])))
             elif h == 'path': L.path = [(float(q.split(':')[0]), *map(float, q.split(':')[1].split(','))) for q in w[1:]]
+            elif h == 'mirror': L.mirror = float(w[1])
             elif h == 'edge': L.edge = (w[1], float(w[2]), [float(v) for v in w[3].split(',')])
             elif h == 'key':
                 K = L.keys[w[1]] = Key({n: i.copy() for n, i in L.keys[w[3]].items()} if len(w) > 3 else {})
@@ -128,6 +131,10 @@ def read(fn):
                 o = dict(q.split('=') for q in w[3:] if '=' in q); v = [q for q in w[3:] if q != 'flip' and '=' not in q]; a = math.radians(float(v[0])) if v else 0; z = float(v[1]) if len(v) > 1 else 1; m = o.get('as'); d = np.array([float(q) for q in w[2].split(',')])
                 if acted: a += math.radians(T[n].lean(b)); q = T[n].drop(b); d[1] += q[0] * z + q[1]
                 R = z * np.array([[math.cos(a), math.sin(a)], [-math.sin(a), math.cos(a)]])
+                md = next((q[5:] for q in w if q.startswith('mood=')), None)
+                if md:
+                    if not A: raise ValueError('a mood needs a solid: stamp head@0')
+                    B['moods'].add(A[0][0]); src = face.express(src, B['solids'][A[0][0]].o, face.read(md))
                 for n, i in src.items():
                     if only and i.g not in only: continue
                     i = i.copy(); fl = 'flip' in w; i.opt = dict(i.opt); i.z = i.z * z
@@ -447,6 +454,8 @@ def place(L, f):
         d = np.diff(q) / h; m = [d[0]] + [0. if a * b <= 0 else 2 * a * b / (a + b) for a, b in zip(d, d[1:])] + [d[-1]]
         out.append((2 * u ** 3 - 3 * u ** 2 + 1) * q[k] + (u ** 3 - 2 * u ** 2 + u) * h[k] * m[k] + (3 * u ** 2 - 2 * u ** 3) * q[k + 1] + (u ** 3 - u ** 2) * h[k] * m[k + 1])
     return tuple(out)
+def turned(q, L):
+    if L.mirror is not None: q.translate(2 * L.mirror, 0); q.scale(-1, 1)
 def edged(im, L, k, W, H):
     """Light that catches the rim of a whole figure."""
     c0, w, (dx, dy) = L.edge; o = skia.Surface(W, H); c = o.getCanvas(); c.drawImage(im, 0, 0); F = skia.ColorFilters.Blend(col(c0), skia.BlendMode.kSrcIn)
@@ -456,13 +465,13 @@ def edged(im, L, k, W, H):
 HELD = {}
 def still(q, L, g, B, z, W, H):
     """A layer in the clean or anime look. A drawing that is held is painted once."""
-    a, b, u, _ = expose(L, g); q.save(); q.translate(*place(L, g)); m = q.getTotalMatrix(); q.restore(); k = (id(L), a, b, round(u, 4), tuple(round(m.get(n), 4) for n in range(9)))
+    a, b, u, _ = expose(L, g); q.save(); q.translate(*place(L, g)); turned(q, L); m = q.getTotalMatrix(); q.restore(); k = (id(L), a, b, round(u, 4), tuple(round(m.get(n), 4) for n in range(9)))
     if HELD.get(L.name, (0,))[0] != k:
         o = skia.Surface(W, H); e = o.getCanvas(); e.setMatrix(m); X = drawing(L, g) if L.boil else between(L.keys[a], L.keys[b], u)
         if B['clean']: flat(e, X, B['colors'], B['clean'], z)
         else:
             for p, own, halo in art(e, X, B['colors'], 1.5): e.drawPath(p, paint(halo, .4, 8, skia.BlendMode.kPlus)); e.drawPath(p, paint(own))
-        im = o.makeImageSnapshot(); HELD[L.name] = k, edged(im, L, m.getScaleX(), W, H) if L.edge else im
+        im = o.makeImageSnapshot(); HELD[L.name] = k, edged(im, L, abs(m.getScaleX()), W, H) if L.edge else im
     q.save(); q.resetMatrix(); q.drawImage(HELD[L.name][1], 0, 0); q.restore()
 def solve(shot): return [{} for _ in range(shot['frames'])]
 def where(shot, f): return max((c for c in shot['cuts'] if c['from'] <= f), key=lambda c: c['from'])
@@ -478,7 +487,7 @@ def draw(c, f, p, shot):
     for L in S.layers:
         if isinstance(L, Fx): L.draw(q, g, S); continue
         if not B['film']: still(q, L, g, B, z, W, h2); continue
-        o = skia.Surface(W, h2); e = o.getCanvas(); e.setMatrix(q.getTotalMatrix()); rims = art(e, drawing(L, g), B['colors']); im = o.makeImageSnapshot(); q.save(); q.resetMatrix(); q.drawImage(im, 0, 0)
+        o = skia.Surface(W, h2); e = o.getCanvas(); e.setMatrix(q.getTotalMatrix()); turned(e, L); rims = art(e, drawing(L, g), B['colors']); im = o.makeImageSnapshot(); q.save(); q.resetMatrix(); q.drawImage(im, 0, 0)
         for a, b, colr, x0, x1, lit in L.air:                                                       # only where there is paint, screened over it
             M = e.getTotalMatrix(); q.saveLayer(None, skia.Paint(BlendMode=skia.BlendMode.kScreen if lit else skia.BlendMode.kMultiply)); q.save(); q.setMatrix(M); q.drawPaint(skia.Paint(Shader=skia.GradientShader.MakeLinear([skia.Point(*a), skia.Point(*b)], [col(colr, x0), col(colr, x1)]))); q.restore(); q.drawImage(im, 0, 0, SMP, skia.Paint(BlendMode=skia.BlendMode.kDstIn)); q.restore()
         q.restore()
@@ -530,7 +539,7 @@ def handless(L):
     return bad
 def check(shot):
     """What an animator's supervisor would send back: strokes that flip or fly, and holds with nothing alive in them."""
-    B = load(shot['art']); bad = []; cuts = sorted(shot['cuts'], key=lambda c: c['from']); w = B['size'][0]
+    B = load(shot['art']); bad = [q for n in sorted(B['moods']) for q in face.check(n, B['solids'][n], trace)]; cuts = sorted(shot['cuts'], key=lambda c: c['from']); w = B['size'][0]
     for n, cut in enumerate(cuts):
         S = B['shots'][cut['shot']]; end = cuts[n + 1]['from'] if n + 1 < len(cuts) else shot['frames']; s0 = cut.get('start', 0)
         for L in [q for q in S.layers if not isinstance(q, Fx)]:

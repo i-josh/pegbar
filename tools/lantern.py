@@ -31,7 +31,7 @@ def road(name, frames, v, figure, head, dx=0):
         if n == 'ground': L += figure
     return L
 def sheet(drawings): return sum([[f'    key k{f}'] + d for f, d in enumerate(drawings)], []) + ['    sheet on=1' + ''.join(f' {f} k{f}' for f in range(len(drawings)))]
-def shade(x, y): return ['  layer shadow', '    key A', f'      fill s 1a1c30 a=.42 soft=4 : {x - 140},{y + 6} {x - 20},{y - 6} {x + 120},{y + 3} {x - 10},{y + 14}']
+def shade(x, y, name='shadow'): return [f'  layer {name}', '    key A', f'      fill s 1a1c30 a=.42 soft=4 : {x - 140},{y + 6} {x - 20},{y - 6} {x + 120},{y + 3} {x - 10},{y + 14}']
 def film():
     own = lambda t: t; mine = lambda d: [own_line(l, own) for l in dup(d)]; L = o.header() + [f'color {k}_ {v}' for k, v in harl.COL.items()] + [own_line(q, own) for q in harl.props() if not q.startswith('color ')]; rim = ['    edge ffd9a0 1.5 1,-.5']
     L += road('her', N, o.S.pace(.84), shade(600, 640) + ['  layer her'] + rim + sheet([dup(o.walk(f / 24, 600, 640, .84, 24, dict(r=HER.at(f)))) for f in range(N)]), f'  cam 0 640,360 1.12  {N} 640,350 1.2')

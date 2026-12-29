@@ -1,0 +1,54 @@
+# "Harl has fallen asleep on watch and the lighthouse is dark. Oriel comes along the road and has to wake him."
+title Asleep on Watch
+place sea road
+music waltz
+
+shot road: 5s, far, evening, push
+  lighthouse dark at 88
+  harl stands at 64 facing us, holding lantern low, feeling asleep
+  oriel walks right from 8 to 36
+
+shot snooze: 4s, close, evening, push
+  harl stands at 50 facing us, feeling asleep
+  1.4 harl nods
+
+shot finds: 5.4s, wide, evening, push
+  harl stands at 68 facing us, holding lantern low, feeling asleep
+  oriel walks right from -8 to 38
+  3.6 oriel feels suspicious
+  4.2 oriel does hip
+
+shot idea: 3.6s, close, evening, push
+  oriel stands at 50 facing us, looking right, feeling suspicious
+  1.3 oriel looks at us
+  2.1 oriel feels delighted
+
+shot call: 4.6s, wide, evening, push
+  harl stands at 68 facing us, holding lantern low, feeling asleep
+  oriel stands at 38 facing right, feeling happy
+  0.5 oriel does wave
+  2 oriel rests
+  3 oriel does cheer
+
+shot wakes: 4s, close, evening, push
+  harl stands at 54 facing us, feeling asleep
+  0.7 harl feels surprised
+  0.9 mark tune
+  1.4 harl looks left
+  2.7 harl feels happy
+
+shot laugh: 4.4s, wide, evening, push
+  harl stands at 68 facing us, looking left, holding lantern low, feeling happy
+  oriel stands at 36 facing us, looking right, feeling happy
+  0.5 harl does shrug
+  1.3 oriel feels laughing
+  2.1 harl feels laughing
+  2.6 harl rests
+
+shot light: 7s, far, night, pull
+  lighthouse dark at 80
+  oriel stands at 46 facing right, feeling happy
+  harl stands at 30 facing right, holding lantern low, feeling happy
+  1.6 lighthouse lights
+  2.6 oriel does cheer
+  3 harl lifts lantern

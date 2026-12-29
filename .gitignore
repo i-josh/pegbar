@@ -3,3 +3,7 @@
 __pycache__/
 .DS_Store
 out/
+# large drawings that one command writes again: see "A film from one page" in README.md
+art/asleep.keys
+art/keeper.keys
+art/the_keeper.keys
