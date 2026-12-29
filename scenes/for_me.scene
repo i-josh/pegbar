@@ -1,0 +1,13 @@
+# One line, close: Bo cannot believe the parcel is his.
+title For Me
+length 9s
+place snow station
+
+shot for_me: 9s, close, evening, push, snow
+  train waits at 46
+  bo stands at 50 facing us, feeling surprised
+  .9 bo feels sad
+  1.5 bo says "For... me? [sighs] Nobody... ever sends me anything."
+  3.7 bo glances down
+  6.9 bo looks at us
+  8 bo feels content

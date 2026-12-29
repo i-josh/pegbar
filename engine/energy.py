@@ -7,6 +7,8 @@ Used from a .keys file, in the order things lie, back to front:
   fx lamp p=300,420 r=260 a=.6                 a flame and the light it throws on what is near. p=x,y|x,y|... has one place a frame
   fx sweep p=1150,300 at=40 turn=120 a=.6      a lighthouse beam, lit on frame 40, once round in 120 frames
   fx splash at=24 p=560,520 s=1 v=100          bursts on frame 24 and is left behind at v a frame. The nerve gives way under it
+  fx snow n=120 v=2.4 lean=-.35 seed=1 near=1     falling snow; near=1: the few big soft flakes that pass by the lens. dx=0,-3,-6 how far the picture has run, a value a frame
+  fx aurora y=250 h=210 a=.8 c=6cf0b0 to=8a6cf0    northern lights, hanging from y upwards
 Shapes are cut like an effects animator cuts them, hard edged and hot in the middle; the glow comes after."""
 import math, skia
 import numpy as np
@@ -138,4 +140,21 @@ def sweep(c, f, o, S):
         for w, q, b in ((1.5, .34, 9), (.8, .5, 3)):
             p = poly(np.array([(x, y - 2), (X, y + rise - d * w), (X, y + rise + d * w), (x, y + 2)])); s = skia.Paint(AntiAlias=True, BlendMode=skia.BlendMode.kScreen, MaskFilter=skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, b), Shader=skia.GradientShader.MakeLinear([skia.Point(x, y), skia.Point(X if abs(X - x) > 1 else x + 1, y)], [col('#' + h, a * on * q * v) for v in (1, .45, 0)], [0, .45, 1])); c.drawPath(p, s)
         flare = toward ** 14; c.drawPaint(skia.Paint(BlendMode=skia.BlendMode.kScreen, Shader=skia.GradientShader.MakeRadial(skia.Point(x, y), 34 + 170 * flare, [col('#' + h, a * on * v * (.45 + .55 * flare)) for v in (1, .3, 0)], [0, .3, 1])))
-KINDS = {'beam': beam, 'splash': splash, 'nerve': nerve, 'dusk': dusk, 'lamp': lamp, 'sweep': sweep}
+
+def snow(c, f, o, S):
+    """Every flake keeps its own size, speed and sway; the near ones are large, quick and out of focus."""
+    near = o.get('near', '0') != '0'; r = np.random.default_rng(int(o.get('seed', 1))); n = int(o.get('n', 120)); v = float(o.get('v', 2.4)); lean = float(o.get('lean', -.35)); D = [float(q) for q in o.get('dx', '0').split(',')]; run = D[min(f, len(D) - 1)]
+    x, y, z, ph, w = (r.random(n) for _ in range(5)); z = .55 + .45 * z if near else z ** 1.6 * .6; s = v * (.7 + 1.9 * z); W, H = 1440, 860
+    X = (x * W + lean * s * f + run * (.3 + z) + (6 + 10 * z) * np.sin(f / (17 + 14 * w) + ph * 6.28)) % W - 80; Y = (y * H + s * f) % H - 70; soft = paint('#f6f8ff', .5, 3.2) if near else paint('#f4f7ff', .82, .5)
+    for a, b, q in zip(X, Y, z): c.drawCircle(float(a), float(b), float(3.5 + 5 * q if near else 1.1 + 3.4 * q), soft)
+def aurora(c, f, o, S):
+    """Curtains of light: each hangs along a slow curve and is brightest at its lower hem."""
+    y0, h, a = float(o.get('y', 250)), float(o.get('h', 210)), track(o.get('a', '.8'), f); lo, hi = o.get('c', '6cf0b0'), o.get('to', '8a6cf0')
+    c.saveLayer(None, skia.Paint(BlendMode=skia.BlendMode.kScreen, ImageFilter=skia.ImageFilters.Blur(7, 3)))
+    for k, (dy, q, z) in enumerate(((-46, .55, .7), (0, 1., 1.))):
+        x = np.arange(-80, 1370, 9.); t = f / 24; y = y0 + dy + 44 * np.sin(x / 260 + t * .16 + k * 2.1) + 20 * np.sin(x / 97 - t * .23 + k); g = np.clip(.55 + .6 * noise(x / 170 + t * .10, 5 + k, 2), 0, 1); u = h * z * (.55 + .6 * np.clip(.5 + noise(x / 60 + t * .22, 9 + k, 2), 0, 1.2))
+        for xx, yy, gg, uu in zip(x, y, g, u):
+            if gg < .03: continue
+            p = skia.Paint(BlendMode=skia.BlendMode.kPlus, Shader=skia.GradientShader.MakeLinear([skia.Point(0, float(yy)), skia.Point(0, float(yy - uu))], [col('#' + lo, 0), col('#' + lo, float(a * q * gg)), col('#' + lo, float(a * q * gg * .45)), col('#' + hi, float(a * q * gg * .28)), col('#' + hi, 0)], [0, .10, .34, .66, 1])); c.drawRect(skia.Rect.MakeLTRB(float(xx), float(yy - uu), float(xx + 9.4), float(yy)), p)
+    c.restore()
+KINDS = {'beam': beam, 'splash': splash, 'nerve': nerve, 'dusk': dusk, 'lamp': lamp, 'sweep': sweep, 'snow': snow, 'aurora': aurora}

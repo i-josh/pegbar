@@ -3,7 +3,7 @@
 __pycache__/
 .DS_Store
 out/
-# large drawings that one command writes again: see "A film from one page" in README.md
-art/asleep.keys
+# a large drawing that one command writes again: python tools/keeper.py
 art/keeper.keys
-art/the_keeper.keys
+# spoken takes: python direct.py scenes/NAME.scene --voices makes them; whose they are depends on the service
+voices/

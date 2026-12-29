@@ -44,6 +44,7 @@ Nothing here has joints. An animator draws keys; the engine fills the frames bet
     fx beam head=0:900,60:700 y=280    moving light: beam, splash, nerve. What each takes is at the top of engine/energy.py
       path 0:500,390 6:520,380         (in a layer) carries the drawings along: frame:x,y. Draw them round 0,0
       mirror 640                       (in a layer) all its drawings the other way round, about x=640: a figure drawn turning right turns left
+      tint 8c98d2                      (in a layer) the light it stands in: all its paint and ink multiplied by a colour, so that a lit window behind it can stay bright
       edge ffd0d8 1.6 -1,-1            (in a layer) a line of light just inside the outline, strongest on the side it comes from
     bolt 12-15 9 : x,y x,y             lightning, redrawn every other frame
     negative 11-12                     the flash
@@ -69,7 +70,7 @@ class Item:
     def copy(s): n = object.__new__(Item); n.__dict__ = dict(s.__dict__); n.P = s.P.copy(); return n
 class Key(dict): pass
 class Layer:
-    def __init__(s, name): s.name, s.keys, s.sheet, s.air, s.on, s.boil, s.order, s.path, s.edge, s.mirror = name, {}, [], [], 2, .4, [], [], None, None
+    def __init__(s, name): s.name, s.keys, s.sheet, s.air, s.on, s.boil, s.order, s.path, s.edge, s.mirror, s.tint = name, {}, [], [], 2, .4, [], [], None, None, None
 class Shot:
     def __init__(s, name): s.name, s.layers, s.sky, s.clouds, s.rain, s.cam, s.bolts, s.neg, s.fx, s.lean = name, [], [], .08, 0, [], [], [], [], .36
 
@@ -77,7 +78,7 @@ class Shot:
 def load(fn):
     """A .keys file, read. What was worked out is kept in .cache until the file or the engine changes, so that the workers of a render need not do it again each."""
     if __name__ == '__main__': return read(fn)
-    import hashlib, os, pickle; d = os.path.dirname(__file__); h = hashlib.md5(open(fn, 'rb').read() + b''.join(open(f'{d}/{n}.py', 'rb').read() for n in ('keys', 'turn', 'face', 'cel', 'geom', 'energy'))).hexdigest()[:12]; c = f'.cache/keys_{os.path.basename(fn)[:-5]}_{h}.pkl'
+    import hashlib, os, pickle; d = os.path.dirname(__file__); h = hashlib.md5(open(fn, 'rb').read() + b''.join(open(f'{d}/{n}.py', 'rb').read() for n in ('keys', 'turn', 'face', 'mouth', 'cel', 'geom', 'energy'))).hexdigest()[:12]; c = f'.cache/keys_{os.path.basename(fn)[:-5]}_{h}.pkl'
     try: return pickle.load(open(c, 'rb'))
     except (OSError, EOFError, pickle.UnpicklingError): pass
     B = read(fn)
@@ -88,7 +89,7 @@ def load(fn):
     except OSError: pass
     return B
 def read(fn):
-    B = dict(size=(1280, 536), clean=0, film=True, colors={}, shots={}, props={}, solids={}, used={}, moods=set()); S = L = K = None; F = None
+    B = dict(size=(1280, 536), clean=0, film=True, colors={}, shots={}, props={}, solids={}, used={}, moods=set(), speak=set()); S = L = K = None; F = None
     from collections import deque
     Q = deque(enumerate(open(fn), 1)); T = {}
     while Q:
@@ -116,6 +117,7 @@ def read(fn):
             elif h == 'fx': S.layers.append(Fx(w[1], dict(q.split('=', 1) for q in w[2:])))
             elif h == 'path': L.path = [(float(q.split(':')[0]), *map(float, q.split(':')[1].split(','))) for q in w[1:]]
             elif h == 'mirror': L.mirror = float(w[1])
+            elif h == 'tint': L.tint = w[1]
             elif h == 'edge': L.edge = (w[1], float(w[2]), [float(v) for v in w[3].split(',')])
             elif h == 'key':
                 K = L.keys[w[1]] = Key({n: i.copy() for n, i in L.keys[w[3]].items()} if len(w) > 3 else {})
@@ -134,7 +136,7 @@ def read(fn):
                 md = next((q[5:] for q in w if q.startswith('mood=')), None)
                 if md:
                     if not A: raise ValueError('a mood needs a solid: stamp head@0')
-                    B['moods'].add(A[0][0]); src = face.express(src, B['solids'][A[0][0]].o, face.read(md))
+                    B['moods'].add(A[0][0]); md = face.read(md); src = face.express(src, B['solids'][A[0][0]].o, md); B['speak'] |= {A[0][0]} if any(md.get(q) for q in face.mouth.SHAPES) else set()
                 for n, i in src.items():
                     if only and i.g not in only: continue
                     i = i.copy(); fl = 'flip' in w; i.opt = dict(i.opt); i.z = i.z * z
@@ -471,7 +473,9 @@ def still(q, L, g, B, z, W, H):
         if B['clean']: flat(e, X, B['colors'], B['clean'], z)
         else:
             for p, own, halo in art(e, X, B['colors'], 1.5): e.drawPath(p, paint(halo, .4, 8, skia.BlendMode.kPlus)); e.drawPath(p, paint(own))
-        im = o.makeImageSnapshot(); HELD[L.name] = k, edged(im, L, abs(m.getScaleX()), W, H) if L.edge else im
+        im = o.makeImageSnapshot(); im = edged(im, L, abs(m.getScaleX()), W, H) if L.edge else im
+        if L.tint: o = skia.Surface(W, H); o.getCanvas().drawImage(im, 0, 0, SMP, skia.Paint(ColorFilter=skia.ColorFilters.Blend(col(L.tint), skia.BlendMode.kModulate))); im = o.makeImageSnapshot()
+        HELD[L.name] = k, im
     q.save(); q.resetMatrix(); q.drawImage(HELD[L.name][1], 0, 0); q.restore()
 def solve(shot): return [{} for _ in range(shot['frames'])]
 def where(shot, f): return max((c for c in shot['cuts'] if c['from'] <= f), key=lambda c: c['from'])
@@ -537,14 +541,27 @@ def handless(L):
         for j, s in enumerate(v):
             if s > .9 * R[j][2] and s > 2.5 * float(np.median(v[max(0, j - 4):j] + v[j + 1:j + 5] or [0])): bad.append(f'{R[j + 1][0]}: {n} leaps by {s:.0f}')
     return bad
+def hushed(L):
+    """An open mouth behind a hand, a sleeve or a parcel of the same figure: whoever speaks has to be seen speaking."""
+    from shapely import geometry as G
+    n = 0; who = {}; seen = 0
+    for D in L.keys.values():
+        N = list(D); k = next((i for i, q in enumerate(N) if q.split('.')[-1] == 'spk'), None)
+        if k is None: continue
+        seen += 1; own = N[k].rpartition('.')[0]; M = G.Polygon(trace(D[N[k]])).buffer(0)
+        for q in N[k + 1:]:
+            i = D[q]
+            if i.kind != 'fill' or 'in' in i.opt or own and q.startswith(own + '.'): continue
+            if G.Polygon(trace(i)).buffer(0).intersection(M).area > .35 * M.area: who[q] = who.get(q, 0) + 1; n += 1; break
+    return [f'{max(who, key=who.get)} hides the mouth in {n} of {seen} drawings while it speaks; lift the thing or make the gesture after the line, or face us'] if n > 3 else []
 def check(shot):
     """What an animator's supervisor would send back: strokes that flip or fly, and holds with nothing alive in them."""
-    B = load(shot['art']); bad = [q for n in sorted(B['moods']) for q in face.check(n, B['solids'][n], trace)]; cuts = sorted(shot['cuts'], key=lambda c: c['from']); w = B['size'][0]
+    B = load(shot['art']); bad = [q for n in sorted(B['moods']) for q in face.check(n, B['solids'][n], trace, n in B['speak'])]; cuts = sorted(shot['cuts'], key=lambda c: c['from']); w = B['size'][0]
     for n, cut in enumerate(cuts):
         S = B['shots'][cut['shot']]; end = cuts[n + 1]['from'] if n + 1 < len(cuts) else shot['frames']; s0 = cut.get('start', 0)
         for L in [q for q in S.layers if not isinstance(q, Fx)]:
             V = list(L.keys.values()); bad += [f'{S.name}/{L.name}: {i} is pasted onto {n}; draw it as a limb with on={n}' for i, n in sorted({t for D in V[::max(1, len(V) // 6)] for t in pasted(D)})]
-            bad += [f'{S.name}/{L.name}: {q}' for q in handless(L)]
+            bad += [f'{S.name}/{L.name}: {q}' for q in handless(L) + hushed(L)]
             for (f0, a, *_), (f1, b, m, _) in zip(L.sheet, L.sheet[1:]):
                 if m and f1 - m < f0: bad.append(f'{S.name}/{L.name}: {b} starts its inbetweens before {a} is reached')
                 if not m: continue

@@ -1,0 +1,147 @@
+# "Oriel has a long walk home along the sea. A storm comes, the lighthouse is dark, and an old keeper she has never met lights her way."
+title The Long Way Home
+length 2m30s
+place sea road
+
+shot setting_out: 6s, far, sunset, push
+  lighthouse dark at 90
+  oriel walks right from 12
+
+shot stride: 5s, full, sunset, push, follow oriel
+  oriel walks right from 45, feeling content
+
+shot smile: 4.5s, close, sunset, push, follow oriel
+  oriel walks right from 48, feeling content
+  1 oriel looks at us
+  1.9 oriel feels delighted
+
+shot pause: 6s, wide, sunset, push
+  oriel walks right from -8 to 45
+  4.4 oriel feels happy
+  4.6 oriel does wave
+
+shot rest: 5s, full, sunset, push
+  oriel stands at 50 facing us, feeling content
+  1 oriel does hip
+  2.6 oriel looks right
+  3.6 oriel feels happy
+
+shot sky: 5s, medium, dusk, push
+  oriel stands at 50 facing us, looking right, feeling calm
+  1.2 oriel looks up
+  2.2 oriel feels worried
+
+shot hurry: 5s, far, dusk, pull
+  lighthouse dark at 88
+  oriel walks right from 20, feeling worried
+
+scene the storm
+
+shot rain: 6s, far, evening, push, rain
+  lighthouse dark at 85
+  oriel walks right from 6, feeling sad
+
+shot wet: 5s, full, evening, push, rain, follow oriel
+  oriel walks right from 45, feeling tired
+
+shot stop: 5.5s, wide, evening, push, rain
+  oriel walks right from -8 to 40, feeling worried
+  4 oriel feels sad
+
+shot lost: 5s, close, evening, push, rain
+  oriel stands at 50 facing us, looking right, feeling worried
+  1.6 oriel looks down
+  2.8 oriel feels sad
+
+shot brave: 5.5s, medium, evening, push, rain
+  oriel stands at 50 facing us, looking right, feeling sad
+  1.4 oriel feels cross
+  2 oriel does fist
+  4 oriel nods
+
+shot dark: 5s, far, night, pull, rain
+  lighthouse dark at 80
+  oriel stands at 30 facing right, feeling sad
+
+scene the keeper
+
+shot snooze: 5s, close, evening, push, rain
+  harl stands at 50 facing us, feeling asleep
+  1.4 harl nods
+  3 harl feels surprised
+
+shot hears: 4.5s, full, evening, push, rain
+  harl stands at 50, holding lantern low, feeling worried
+  0.6 harl looks left
+  2 harl lifts lantern
+
+shot sees: 4.5s, close, evening, push, rain
+  harl stands at 58, holding lantern high, looking left, feeling suspicious
+  1.4 harl feels surprised
+  2.8 harl feels worried
+
+shot goes: 5.5s, wide, evening, push, rain
+  harl walks right from 30 to 62, holding lantern, feeling worried
+
+shot peers: 5s, far, night, push, rain
+  lighthouse dark at 86
+  harl stands at 60 facing left, holding lantern low, feeling worried
+  1.2 harl lifts lantern
+  3.4 harl lowers lantern
+
+shot decides: 4s, close, night, push, rain
+  harl stands at 50 facing us, holding lantern low, feeling cross
+  1.4 harl nods
+  2 harl feels happy
+
+shot light: 7s, far, night, pull, rain
+  lighthouse dark at 78
+  oriel stands at 18 facing right, feeling sad
+  2 lighthouse lights
+  3 oriel feels surprised
+  4.4 oriel does cheer
+
+shot face: 4.5s, close, night, push, rain
+  oriel stands at 50 facing us, looking right, feeling surprised
+  1.4 oriel feels delighted
+
+scene morning after the storm
+
+shot calm: 6s, far, sunset, push
+  lighthouse lit at 88
+  harl stands at 62 facing left, holding lantern low
+  oriel walks right from 8 to 40, feeling content
+
+shot meet: 6s, wide, sunset, push
+  oriel walks right from -8 to 37
+  harl stands at 70 facing us, holding lantern low, looking left, feeling suspicious
+  2.6 harl feels happy
+  4.2 harl does wave
+
+shot thanks: 4.5s, close, sunset, push
+  oriel stands at 50 facing us, looking right, feeling happy
+  1 oriel nods
+  2.2 oriel feels delighted
+
+shot shy: 4.5s, medium, sunset, push
+  harl stands at 50 facing us, looking left, holding lantern low, feeling content
+  1.2 harl does shrug
+  2.6 harl feels laughing
+  3.2 harl rests
+
+shot laugh: 5s, wide, sunset, push
+  oriel stands at 35 facing us, looking right, feeling happy
+  harl stands at 69 facing us, looking left, holding lantern low, feeling happy
+  0.8 harl feels laughing
+  1.6 oriel feels laughing
+  2.4 oriel does thumb
+
+shot together: 5s, wide, sunset, push, follow oriel
+  harl walks right from 66, holding lantern, feeling happy
+  oriel walks right from 34, feeling happy
+
+shot home: 8s, far, dusk, pull
+  lighthouse lit at 84
+  harl walks right from 32 to 54, holding lantern, feeling happy
+  oriel walks right from 16 to 38, feeling happy
+  6.2 oriel does wave

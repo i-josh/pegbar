@@ -3,30 +3,37 @@
 A 2D animation engine built to be directed by AI agents. A shot script goes in ("walk here",
 "look at that", "giggle"); a finished, rendered cartoon shot comes out.
 
+## Version 1
+
+Pegbar 1.0 makes short cartoons from one written page: `direct.py`. Tested from a clean copy, and by an AI agent that had never seen it.
+
+**It does:** films of any length, shot by shot, 1080p at 24 frames; two people at a time who walk, stand, look, feel and gesture; continuity, pacing, light, weather, music and sound; and it refuses what it cannot draw, with the line and what to write instead.
+
+**New:** spoken lines, for Bo and Miso. Tried on one close-up (`scenes/for_me.scene`) and one half-minute conversation (`scenes/your_name.scene`). See *Spoken lines* below.
+
+**It does not, yet:** voices for the others; two people talking at once; more than two people in a shot with confidence; a body that turns round within a shot (cut instead); people who sit, run, touch or hand a thing across in the same shot (cut, and let the other hold it).
+
+**In its library:** Miso (a red panda courier), Bo (a bear who runs a station), Oriel (a storm courier), Harl (a lighthouse keeper); a snow station with a train and northern lights, and a sea road with a lighthouse; a lantern and a parcel. People and places mix freely.
+
+Everything else here, the scripts in `shots/`, `render.py`, the fights, the talk scenes and the forest, are **experiments** the engine grew from. They run, but are not part of version 1. Known faults, found by `critic.py`: The Ring (28), Last Light (2), The Storm (1).
+
 ## Setup
 
 Needs Python 3.12 and FFmpeg.
 
-    uv venv --python 3.12 .venv
-    uv pip install --python .venv/bin/python -r requirements.txt
-
-## Use
-
-    .venv/bin/python render.py shots/firefly.json out/shot.mp4              # full shot
-    .venv/bin/python render.py shots/firefly.json out/sheet.png 24,100,206  # chosen frames
-    .venv/bin/python critic.py shots/firefly.json                           # motion checks
-    .venv/bin/python sheet.py turn out/turn.png                             # character from twelve angles
-    .venv/bin/python sheet.py hands out/hands.png                           # every hand pose
-    .venv/bin/python sheet.py shot out/poses.png shots/goodbye.json 30,60   # poses from a shot
+    python3.12 -m venv .venv
+    .venv/bin/pip install -r requirements.txt
+    .venv/bin/python direct.py
 
 ## A film from one page
 
-Whoever directs, a person or an AI, writes one page of plain lines; the engine works out steps, stops, arcs, blinks, the swing of a lantern, light, sea, footsteps and music.
+Whoever directs, a person or an AI, writes one page of plain lines, of any length; the engine works out everything else.
 
 ```
+python direct.py                                    # what to do, step by step
 python direct.py words                              # everything a page can say
-python direct.py scenes/asleep.scene --look         # check it and see three frames of every shot
-python direct.py scenes/asleep.scene --render       # the film
+python direct.py scenes/last_parcel.scene --look         # check it and see three frames of every shot
+python direct.py scenes/last_parcel.scene --render       # the film
 ```
 
 ```
@@ -37,16 +44,50 @@ shot finds: 5.4s, wide, evening, push
   4.2 oriel does hip
 ```
 
-Places across the picture run from 0 to 100; a number in front is a second within the shot. What a page asks for and the engine cannot do is said with its line and what there is instead, and nothing is drawn. `engine/scene.py` reads and stages, `engine/score.py` lays the music on the marks `tune` and `swell`, `tools/book.py` is the library: to add a character or a place, add it there. So far: Oriel, Harl, the sea road with its lighthouse, one lantern. `scenes/the_keeper.scene` is The Keeper as one page.
+Places across the picture run from 0 to 100; a number in front is a second within the shot. What a page asks for and the engine cannot do is said with its line and what there is instead, and nothing is drawn.
 
-The drawings of these films are large and not kept in git. `python direct.py scenes/NAME.scene` writes them again, with the sound; for the first Keeper it is `python tools/keeper.py` and `python tools/keeper_sound.py`.
+What a long film needs is the engine's business, not the writer's:
 
-A figure seen from the side can set off, walk and stop (`Gait` in `engine/stride.py`; its check refuses a planted foot that slides). It cannot turn its body round within a shot: cut instead.
+- **Parts.** Every shot is drawn, checked, rendered and kept on its own by what it contains (`engine/reel.py`, `.cache/reel`). A changed line renders one shot again, an interrupted render goes on, and the shots are joined at their cuts without being compressed again.
+- **Continuity** (`story` in `engine/scene.py`). Refused: a lit lighthouse that is dark again, a thing in somebody's hand that vanishes (unless somebody else holds it now), two people who change sides, time that runs back. A line `scene NAME` says time has passed; then all of it may change, and the picture fades.
+- **Pacing.** Pointed out, not refused: a film longer or shorter than its `length`, a picture with nobody in it, no face near the camera for long, the same size again and again, shots staged alike, nothing happening.
+- **Music** (`sections` there, `engine/score.py`). A piece for each scene and for about every minute of a long one, each in its own key and led by its own instrument, chosen by what people feel, laid on the marks `tune` and `swell` and on what happens in the place.
+
+`tools/book.py` is the library. A figure seen from the side can set off, walk and stop (`Gait` in `engine/stride.py`); it cannot turn its body round within a shot: cut instead.
+
+**Spoken lines.** `1.5 bo says "For... me? [sighs] Nobody... ever sends me anything."` What stands in brackets is acted, not read out; what the character feels at that moment goes along as a direction.
+
+```
+python direct.py scenes/for_me.scene --voices        # makes three takes of every line that has none; needs AI33_API_KEY, or PEGBAR_KEYS=the file it is in
+```
+
+Takes are kept in `voices/` (not in git: whose they are depends on the service), so a line is paid for once; the first good one is used, and `take 2` after the quotes picks another. A take that says other words than the page is thrown away. Any other recording works in its place, an actor's too, with a `.json` of its words and their times. `engine/voice.py` is the only file that knows the service. `engine/speech.py` reads the recording: letters give the shape of the mouth, loudness how far it opens, weight and pauses the nods, brows, breath and sighs; `engine/mouth.py` draws it onto any drawn head. Music and place step back so that the voice stands clear. Refused: a line longer than its shot, two people speaking at once, somebody who has no voice (`voice=` in `tools/book.py`), a mouth that folds or leaves the face, a hand or a parcel in front of the mouth of whoever speaks.
+
+**Adding somebody.** Draw a head from the front, at 40 degrees and from the side, a body from the front and the side, one leg from the front, and give the measures of the walk: `tools/miso.py` is the model, `tools/figure.py` does the rest. `python tools/miso.py out/miso` draws every angle and a walk on two pages and says what is out of proportion. Then one line in `tools/book.py`.
+
+**Adding a place.** A subclass of `Place` (`engine/scene.py` lists what it can answer); `tools/station.py` is the model. What the place remembers from shot to shot (a train that stands there, lamps that are lit) it keeps in `held`, so that no writer has to repeat it. `tint` and `rim` say what light people stand in; lit windows are drawn without a tint and so stay bright behind them.
+
+**Adding a thing to hold.** A drawing hanging from 0,0 (`PARCEL` in `tools/station.py`) and one line in `items`.
+
+The first Keeper was made by hand: `python tools/keeper.py` writes its drawing, `python tools/keeper_sound.py` its sound.
+
+## Experiments: shot scripts
+
+    .venv/bin/python render.py shots/firefly.json out/shot.mp4              # full shot
+    .venv/bin/python render.py shots/firefly.json out/sheet.png 24,100,206  # chosen frames
+    .venv/bin/python critic.py shots/firefly.json                           # motion checks
+    .venv/bin/python sheet.py turn out/turn.png                             # character from twelve angles
+    .venv/bin/python sheet.py hands out/hands.png                           # every hand pose
+    .venv/bin/python sheet.py shot out/poses.png shots/goodbye.json 30,60   # poses from a shot
 
 ## Layout
 
 | File | Role |
 |---|---|
+| `direct.py`, `scenes/*.scene` | Version 1: a page in, a film out |
+| `engine/scene.py`, `reel.py`, `score.py`, `sound.py` | The page, its rules and continuity; shots kept, rendered and joined; music; sounds |
+| `engine/keys.py`, `turn.py`, `face.py`, `arms.py`, `stride.py` | Drawings; turning heads; feelings; arms and hands; walks |
+| `tools/book.py`, `figure.py`, `miso.py`, `bo.py`, `station.py` | The library: who, where and what there is |
 | `shots/*.json` | Shot scripts: beats, prop path, camera, exposure (ones / twos) |
 | `engine/performance.py` | Directions to a solved pose per frame: feet, weight, gaze, overlap |
 | `engine/rig_kid.py` | Pip, the first character rig: turns through 360 degrees |

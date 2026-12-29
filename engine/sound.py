@@ -5,7 +5,7 @@
   T.add(pluck(293.7, 3), 4.2, .5, room=.4)   how much of it the room gives back
   T.write('out/film.wav', lufs=-16)        a shot with "sound": "out/film.wav" gets it from render.py
 
-hz('D4') is a note. pluck: harp or guitar; keys: felt piano; bell: glass, music box; strings: slow bows on a list of notes; flute; sea, wind, step, clink, knock, gull."""
+hz('D4') is a note. pluck: harp or guitar; keys: felt piano; bell: glass, music box; strings: slow bows on a list of notes; flute; sea, wind, step, crunch, clink, paper, knock, gull, rain, rails, hiss, horn."""
 import math, re, subprocess, wave
 import numpy as np
 SR = 48000
@@ -57,6 +57,9 @@ class Track:
         x = x[a:b] * gain; i = max(0, i)
         if fade: x = x * np.interp((i + np.arange(len(x))) / SR, *zip(*fade))[:, None]
         s.dry[i:i + len(x)] += x; s.wet[i:i + len(x)] += x * room
+    def part(s, a, b):
+        """The seconds a to b as a track of their own; what still rings at b rings on."""
+        p = object.__new__(Track); i = int(a * SR); p.d = b - a; j = min(len(s.dry), i + int((b - a + 4) * SR)); p.dry, p.wet = s.dry[i:j], s.wet[i:j]; return p
     def mix(s, tail=2.6, end=1.4):
         n = len(s.dry); r = np.random.default_rng(1); m = int(tail * SR); t = np.arange(m) / SR; ir = band(r.standard_normal((m, 2)), 160, 4200, 1.) * (np.exp(-t / (tail / 5.5)) * smooth(t, .012, .03))[:, None]; ir /= np.sqrt((ir ** 2).sum(0)); N = n + m
         out = s.dry + np.fft.irfft(np.fft.rfft(s.wet, N, axis=0) * np.fft.rfft(ir, N, axis=0), N, axis=0)[:n]; t = np.arange(n) / SR; return band(out, 28, 1e9) * (smooth(t, 0, .25) * (1 - smooth(t, s.d - end, s.d)))[:, None]
@@ -72,3 +75,18 @@ def rain(d, seed=20):
     r = np.random.default_rng(seed); x = np.stack([band(noise(d, seed + k), 900, 9000, 1.5) for k in (0, 1)], 1) * .22 + np.stack([band(noise(d, seed + k), 200, 900, 1.) for k in (2, 3)], 1) * .12
     for _ in range(int(d * 26)): i = int(r.uniform(0, max(1, len(x) - 900))); f = r.uniform(1400, 4200); t = np.arange(900) / SR; x[i:i + 900] += (np.sin(2 * math.pi * f * t) * np.exp(-t / .003) * r.uniform(.05, .3))[:, None] * np.array([r.uniform(.2, 1), r.uniform(.2, 1)])
     return x
+def crunch(seed=0, heavy=.5):
+    """A boot in dry snow: it gives way in small squeaks and packs down."""
+    d = .36; t = secs(d); r = np.random.default_rng(seed); g = band(noise(d, seed), 420 - 160 * heavy, 2600 - 700 * heavy, .7); e = smooth(t, 0, .02) * np.exp(-t / .05) * .55 + smooth(t, .07, .13) * np.exp(-np.maximum(0, t - .13) / .06); grain = .45 + .55 * np.abs(band(r.standard_normal(len(t)), 25, 90)) / .05 * .2; return (g * e * np.clip(grain, 0, 1.6) * 1.5 + np.sin(2 * math.pi * 62 * t) * np.exp(-t / .04) * .35 * heavy) * (1 - smooth(t, d - .05, d))
+def paper(seed=0): d = .34; t = secs(d); r = np.random.default_rng(seed); e = sum(r.uniform(.3, 1) * np.exp(-np.maximum(0, t - a) / .018) * (t >= a) for a in np.sort(r.uniform(0, .22, 6))); return band(noise(d, seed), 1800, 7500) * e * .5
+def rails(d, speed):
+    """A train on its rails. speed(t): 0 standing, 1 as fast as it goes; the joints beat as quickly as it runs."""
+    t = secs(d); v = np.clip(np.array([speed(q) for q in np.arange(0, d + .05, .05)]), 0, 1); v = np.interp(t, np.arange(len(v)) * .05, v); roll = np.stack([band(noise(d, 60 + k), 45, 330, .7) for k in (0, 1)], 1) * (v ** .7)[:, None] * 1.1; hum = (np.sin(2 * math.pi * np.cumsum(46 + 40 * v) / SR) * .10 + np.sin(2 * math.pi * np.cumsum(92 + 80 * v) / SR) * .05) * (.35 + .65 * v); ph = np.cumsum(v * 1.9) / SR; hit = np.zeros(len(t)); k = 1
+    for j in np.flatnonzero(np.diff(np.floor(ph)) > 0):
+        for lag, g in ((0, 1.), (.13, .8)):
+            i = int(j + lag * SR / max(.35, v[j])); m = min(len(t) - i, int(.16 * SR))
+            if m > 0: q = np.arange(m) / SR; hit[i:i + m] += (np.sin(2 * math.pi * 88 * q) * np.exp(-q / .03) + band(noise(.16, k)[:m], 300, 1800) * np.exp(-q / .012) * .6) * g * v[j] ** .5 * .5; k += 1
+    return roll + (hum + hit)[:, None]
+def hiss(d=1.6, seed=31): t = secs(d); return band(noise(d, seed), 2200, 9500, 1.) * smooth(t, 0, .05) * np.exp(-t / (d / 3.2)) * .5
+def horn(d=1.5):
+    t = secs(d); return sum(a * np.sin(2 * math.pi * f * k * t + k) / k for f, a in ((277.2, .5), (349.2, .45), (415.3, .3)) for k in (1, 2, 3, 4)) * smooth(t, 0, .07) * (1 - smooth(t, d - .35, d)) * .5

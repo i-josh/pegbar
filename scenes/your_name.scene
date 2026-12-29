@@ -1,0 +1,39 @@
+# The first conversation: Miso has a parcel for Bo, and Bo cannot believe it.
+title Your Name
+length 32s
+place snow station
+
+shot gives: 5s, wide, evening, push, snow
+  train waits at 46
+  bo stands at 68 facing left, feeling calm
+  miso stands at 42 facing right, holding parcel, feeling happy
+  .5 miso says "It has your name on it. See?"
+  2.9 bo feels surprised
+  3.5 miso lifts parcel
+
+shot for_me: 8.6s, close, evening, push, snow
+  bo stands at 50 facing us, looking left, feeling surprised
+  .9 bo feels sad
+  1.5 bo says "For... me? [sighs] Nobody... ever sends me anything."
+  3.7 bo glances down
+  6.9 bo glances left
+
+shot somebody: 6.5s, close, evening, push, snow
+  miso stands at 50 facing us, looking right, feeling surprised
+  .7 miso feels happy
+  1 miso says "Well... somebody did! Go on, open it!"
+  5 miso feels delighted
+  5.4 miso nods
+
+shot thanks: 6.5s, medium, evening, push, snow
+  bo stands at 50 facing us, holding parcel, feeling surprised
+  .8 bo lifts parcel
+  1.2 bo feels happy
+  1.6 bo looks left
+  2 bo says "Oh... [sighs] thank you, little one."
+
+shot welcome: 5s, wide, evening, pull, snow
+  bo stands at 68 facing left, holding parcel, feeling happy
+  miso stands at 42 facing right, feeling delighted
+  .8 miso says "You're welcome!" take 2
+  2.4 miso does cheer

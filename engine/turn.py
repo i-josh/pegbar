@@ -12,6 +12,7 @@ In a .keys file, after the props that hold the views (0,0 between the eyes in ev
   skull=  hair=  neck=   the parts, each a solid of its own: its groups (g=), then after : the item that is its outline (else every fill that is
           in nothing). Strokes of the first group near the outline stay on the outline as it turns; later groups lie on the surface
   part.cap=cap  part.beard=beard   further parts that lie on the head, each a solid of its own like the hair
+  stand.earl=earl:eal              one that stands on the head by itself, an ear or a horn: round its own middle, wherever that is in the two views
   nose    items that stand out from the face
   eye, brow, mouth ...   any other word names a landmark for the check: the items, one per view or a left and a right
 
@@ -78,6 +79,9 @@ def pair(p, q, shut):
 def along(P, t):
     """Curve points P at places that need not be whole numbers."""
     i = np.minimum(t.astype(int), len(P) - 1); j = np.minimum(i + 1, len(P) - 1); f = (t - i)[:, None]; return P[i] * (1 - f) + P[j] * f
+def backwards(p, q):
+    """Whether open line q was drawn from the other end than p. Each is taken about its own middle: a line that has moved is not a line turned round."""
+    p, q = (even(np.asarray(w, float), 24, False) for w in (p, q)); p, q = p - p.mean(0), q - q.mean(0); d = lambda w: float(np.hypot(*(p - w).T).mean()); return d(q[::-1]) < .95 * d(q)
 def start(p, q):
     """How far round closed curve q its drawing begins from where p's does, and whether it runs the other way."""
     F = lambda w: np.fft.fft(w[:, 0] + 1j * w[:, 1]); a = even(p, 128, True); c = [np.fft.ifft(F(even(w, 128, True)) * np.conj(F(a))).real for w in (q, q[::-1])]; k = int(np.argmax([v.max() for v in c])); return c[k].argmax() / 128, k == 1
@@ -202,7 +206,7 @@ class Solid:
         for n in o['parts']:
             f, d = s.hull[0][n], s.hull[90][n]
             if f is None or d is None: raise ValueError(f'{n} has no outline in the {"front" if f is None else "side"} view')
-            s.part[n] = Part(f, d, o['axis'], n == 'skull', s.part.get('skull') if n not in ('skull', 'neck') else None)
+            s.part[n] = Part(f, d, o['axis'], n == 'skull', s.part.get('skull') if n not in ('skull', 'neck', *o['stand']) else None)
         s.off = {0: 0., 90: o['axis']}
         for a in s.props:                                                                 # a view between was drawn round a middle of its own
             if a in s.off: continue
@@ -229,7 +233,7 @@ class Solid:
             p, q = i.P, B[n].P; r = np.arange(len(q))
             if i.closed:
                 t, back = start(p, q); r = r[::-1] if back else r; d = q[r]; L = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(np.vstack([d, d[:1]]), axis=0).T))]); r = np.roll(r, -int(np.searchsorted(L[:-1], t * L[-1])))
-            elif np.hypot(*(p[0] - q[0])) + np.hypot(*(p[-1] - q[-1])) > np.hypot(*(p[0] - q[-1])) + np.hypot(*(p[-1] - q[0])): r = r[::-1]
+            elif backwards(p, q): r = r[::-1]
             x, y = pair(p, q[r], i.closed); I[n] = x, y, r
         s.pairs[lo, hi] = V, I; return V, I
     def at(s, b):
@@ -272,7 +276,7 @@ class Solid:
 
 def read(words, props, trace):
     """solid NAME angle:prop ... key=value ..."""
-    o = dict(views={}, parts={}, marks={}, nose=[], axis=0., figures=[])
+    o = dict(views={}, parts={}, marks={}, nose=[], axis=0., figures=[], stand=[])
     for w in words:
         if '=' not in w: a, n = w.split(':'); o['views'][float(a) if float(a) % 1 else int(a)] = n; continue
         k, v = w.split('=')
@@ -280,7 +284,9 @@ def read(words, props, trace):
         elif k in ('nose', 'figures'): o[k] = v.split(',')
         elif k.startswith('join'): o.setdefault('join', {})[float(k[4:])] = {q.split(':')[0]: q.split(':')[1].split('+') for q in v.split(',')}      # join0=jr:jl+jr : two strokes here that are one stroke in the other views
         elif k.startswith('same'): o.setdefault('same', {})[float(k[4:])] = dict(q.split(':') for q in v.split(','))                                # same90=wr:wl : what this view calls wr the others call wl
-        elif k in ('skull', 'hair', 'neck') or k.startswith('part.'): k = k[5:] if k.startswith('part.') else k; g, _, h = v.partition(':'); o['parts'][k] = (g.split(','), h.split(',') if h else [])
+        elif k in ('skull', 'hair', 'neck') or k.startswith(('part.', 'stand.')):
+            if k.startswith('stand.'): o['stand'].append(k[6:])
+            k = k.split('.')[-1]; g, _, h = v.partition(':'); o['parts'][k] = (g.split(','), h.split(',') if h else [])
         else: o['marks'][k] = v.split(',')
     if 'skull' not in o['parts']: raise ValueError('a solid needs its skull=')
     o['parts'] = {k: o['parts'][k] for k in sorted(o['parts'], key=lambda k: k != 'skull')}; return Solid(o, props, trace)
@@ -294,16 +300,18 @@ def check(name, S, used=None):
         if a and abs(sk[a][3] - sk[0][3]) > .025 * H: say(f'the chin is {abs(sk[a][3] - sk[0][3]) / H:.0%} of a head {"lower" if sk[a][3] > sk[0][3] else "higher"} in the {lab(a)} view')
         if a and abs(tops[a] - tops[0]) > .035 * H: say(f'the crown is {abs(tops[a] - tops[0]) / H:.0%} of a head {"higher" if tops[a] < tops[0] else "lower"} in the {lab(a)} view')
         for m in (m for m in o['marks'] if m not in ('lip', 'cheek', 'jaw', 'line')):          # those say what an expression moves (engine/face.py); a beard is no landmark
+            if m == 'brow' and 'acting' in o['marks']: continue                                # acting=1: drawn for one expression, which may lift the brows from in front
             f, q = box(0, m), box(a, m)
             if not a or not f or not q: continue
             d = np.mean([p[:, 1].mean() for p in q]) - np.mean([p[:, 1].mean() for p in f])
             if abs(d) > .03 * H: say(f'the {m} sits {abs(d) / H:.0%} of a head {"lower" if d > 0 else "higher"} in the {lab(a)} view than in the front view')
             # turn the front view and see where it lands
             f = [S.trace(i) for n, i in S.carry(a, 0).items() if n in o['marks'][m]]; f.sort(key=lambda p: p[:, 0].mean()); q = sorted((p - (S.off[a], 0) for p in q), key=lambda p: p[:, 0].mean())
+            # behind a muzzle the eyes lie deeper than the oval, so bignose=1 allows twice as much
             if a > 60: f = f[:1]; q = q[:1]                                               # only the near one shows
             for k, (u, v) in enumerate(zip(f, q)):
                 who = m if len(f) == 1 else ('near ' if (k == 0) == (a > 0) else 'far ') + m; d = v[:, 0].mean() - u[:, 0].mean(); wu, wv = np.ptp(u[:, 0]), np.ptp(v[:, 0])
-                if abs(d) > .045 * H: say(f'the {who} is {abs(d) / H:.0%} of a head too far {"right" if d > 0 else "left"} in the {lab(a)} view')
+                if abs(d) > (.09 if 'bignose' in o['marks'] else .045) * H: say(f'the {who} is {abs(d) / H:.0%} of a head too far {"right" if d > 0 else "left"} in the {lab(a)} view')
                 if a <= 60 and wv > wu * 1.45 and wv - wu > .03 * H: say(f'the {who} is {wv / wu:.1f} times as wide in the {lab(a)} view as a head turned that far would show it')
         if a not in (0, 90):
             for n in ('skull', 'hair'):
@@ -313,7 +321,7 @@ def check(name, S, used=None):
     p = S.part['skull']; v = (p.zf - p.zb).max() / (sk[90][3] - sk[90][1]); f = 2 * p.w.max() / (sk[90][3] - sk[90][1]); nose = p.bump.max() / H
     if v < .66: say(f'the skull is too shallow from the side: {v:.2f} as deep as it is high, people are near .85 and even a slim drawing needs .66')
     if v > 1.25: say(f'the skull is too deep from the side: {v:.2f} times its height')
-    if v < f * .95: say(f'the head is wider ({f:.2f}) than it is deep ({v:.2f})')
+    if v < f * (.9 if 'bignose' in o['marks'] else .95): say(f'the head is wider ({f:.2f}) than it is deep ({v:.2f})')
     if nose > .085 and 'bignose' not in o['marks']: say(f'the nose sticks out {nose:.0%} of a head (bignose=1 if it is meant to)')
     prev = None; far = {}
     lo, hi = used or (min(S.props), max(S.props))

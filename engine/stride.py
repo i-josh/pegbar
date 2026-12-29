@@ -25,6 +25,8 @@ def put(items, x=0, y=0, s=1., pre='', warp=None, flip=False, turn=0, ink=None):
     for ln in (items if isinstance(items, list) else items.split('\n')):
         ln = ln.split('#')[0].strip()
         if not ln: continue
+        if ln.startswith('dot '):                                                          # a circle goes down as a shape of its own, so that it can be turned and bent like the rest
+            h = ln.split(); (a0, b0), (a1, b1) = (map(float, q.split(',')) for q in h[3:5]); ln = ' '.join(['fill', *h[1:3], *h[5:]]) + ' : ' + ' '.join(f'{a0 + a1 * 1.035 * math.cos(v * math.pi / 6):.2f},{b0 + b1 * 1.035 * math.sin(v * math.pi / 6):.2f}' for v in range(12))
         head, d = ln.split(' : '); h = head.split(); h[1] = pre + h[1]
         if h[0] == 'line' or h[0] == 'hatch': j = 2 if h[0] == 'line' else 3; h[j] = '%.2f' % (float(h[j]) * k)
         for n, q in enumerate(h):

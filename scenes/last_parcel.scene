@@ -1,0 +1,101 @@
+# Bo keeps a mountain station where nobody ever stops. One snowy evening the last train brings a very small courier with a parcel, and the name on it is his.
+title The Last Parcel
+length 1m35s
+place snow station
+
+shot alone: 7s, far, sunset, push
+  bo walks right from 34 to 56, feeling tired
+
+shot waiting: 6s, medium, sunset, push
+  bo stands at 50 facing us, feeling tired
+  1.2 bo looks right
+  3 bo looks at us
+  4 bo feels sad
+
+shot lamps: 5s, full, dusk, push, snow
+  lamps dark
+  bo stands at 46 facing right, feeling sad
+  1.4 lamps light
+  2.6 bo looks up
+
+shot train: 7s, far, dusk, push, snow
+  bo stands at 74 facing left
+  .8 train comes in at 46
+  5.4 bo does wave
+
+shot small: 6s, full, dusk, push, snow
+  miso stands at 50 facing us, holding parcel, feeling content
+  1.2 miso looks right
+  2.8 miso looks at us
+  3.6 miso lifts parcel
+  4.2 miso feels happy
+
+shot hello: 6.5s, wide, dusk, push, snow
+  bo stands at 72 facing left, feeling calm
+  miso walks right from 8 to 42, holding parcel, feeling happy
+  4.6 miso does wave
+
+shot nobody: 6s, close, dusk, push, snow
+  bo stands at 50 facing us, looking left, feeling suspicious
+  1.4 bo looks at us
+  2.4 bo feels sad
+  4.4 bo glances down
+
+shot offer: 6s, wide, evening, push, snow
+  bo stands at 68 facing left, feeling sad
+  miso stands at 42 facing right, holding parcel, feeling content
+  1.2 miso lifts parcel
+  2.8 miso nods
+  3.6 bo feels surprised
+
+shot for_him: 4s, close, evening, push, snow
+  miso stands at 50 facing us, looking right, feeling content
+  1.2 miso feels delighted
+  2 miso nods
+
+shot opened: 7s, medium, evening, push, snow
+  bo stands at 50 facing us, holding parcel, feeling surprised
+  1 bo lifts parcel
+  2.8 bo feels happy
+  4.4 bo feels delighted
+  5 bo does chest
+
+shot leaves: 7s, wide, evening, push, snow
+  bo stands at 70 facing left, holding parcel, feeling happy
+  miso stands at 40 facing us, feeling happy
+  1.4 train leaves
+  2.8 miso looks right
+  3.8 miso feels surprised
+
+shot missed: 5s, close, evening, push, snow
+  miso stands at 50 facing us, looking right, feeling surprised
+  1.4 miso feels worried
+  3 miso looks at us
+  3.6 miso feels sad
+
+scene night
+
+shot lantern: 6.5s, wide, night, push
+  miso stands at 34 facing right, feeling sad
+  bo walks left from 104 to 64, holding lantern, feeling content
+  5 bo lifts lantern
+  5.4 miso feels surprised
+
+shot look_up: 5.5s, medium, night, push
+  bo stands at 50 facing us, holding lantern, feeling content
+  1 bo looks up
+  2 bo does present
+  3 bo feels happy
+
+shot lights: 5s, close, night, push
+  miso stands at 50 facing us, feeling calm
+  .8 miso looks up
+  1.8 miso feels surprised
+  3.4 miso feels delighted
+
+shot together: 8s, far, night, pull
+  miso stands at 44 facing us, feeling delighted
+  bo stands at 58 facing us, holding lantern, feeling happy
+  2 miso looks right
+  2.4 bo looks left
+  4.6 miso does cheer

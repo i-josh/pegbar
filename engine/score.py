@@ -18,10 +18,14 @@ def plan(D, tune=None, swell=None):
     t = tune - bar; j = 0
     while t > -.8 * bar: out.append((t, 5 if j == 0 and tune > 2 * bar else (3, 2, 1, 0)[(j - 1) % 4])); j += 1; t -= bar
     return sorted(out), bar
-def score(M, style='waltz', tune=None, swell=None):
+KEYS = (0, 5, -2, 3, -4)                                                                    # each further piece in another key
+def score(M, style='waltz', tune=None, swell=None, piece=0):
     if style == 'none': return
-    B, bar = plan(M.d, tune, swell); q = bar / 3; first = next(t for t, c in B if c >= 6); calm = style == 'quiet'; sad = style == 'sad'
-    def note(n): n = {'F#': 'F', 'B': 'Bb'}.get(n[:-1], n[:-1]) + n[-1] if sad else n; return hz(n)
+    if M.d < 6: return
+    if tune is not None and tune > M.d - 9: tune = None                                       # a tune needs room
+    if swell is not None and (swell > M.d - 1 or swell < 4): swell = None
+    B, bar = plan(M.d, tune, swell); up = 2 ** (KEYS[piece % 5] / 12); lead = piece % 3; q = bar / 3; first = next(t for t, c in B if c >= 6); calm = style == 'quiet'; sad = style == 'sad'
+    def note(n): n = {'F#': 'F', 'B': 'Bb'}.get(n[:-1], n[:-1]) + n[-1] if sad else n; return hz(n) * up
     for i, (t, c) in enumerate(B):
         N = [note(v) for v in CH[c].split()]; after = t >= first - .01; last = i == len(B) - 1; g = .42 if c in (13, 14) else .36 if after else .24 if c == 5 else .34
         for j, k in enumerate([0, 1, 2, 3, 4, 5] if c >= 13 else [0, 2, 3, 4, 5, 3]):
@@ -35,5 +39,7 @@ def score(M, style='waltz', tune=None, swell=None):
             if calm:
                 if b == 0: M.add(bell(f, 3.5), t, .16, .2, room=.9)
                 continue
+            if lead == 1: M.add(flute(f, l * q + .22, i), t + b * q - .03, .34, -.1, room=.75); M.add(pluck(f, 2.6, .6), t + b * q, .16, .15, room=.6); continue
+            if lead == 2: M.add(strings([f, f / 2], l * q + .5, .25, .5, 2600, i), t + b * q - .08, .36, .1, room=.7); M.add(bell(f * 2, 2.5), t + b * q, .06, .25, room=.8); continue
             M.add(keys(f, 3.4), t + b * q, .50, .08, room=.55); M.add(bell(f * 2, 2.5), t + b * q, .10 if not sad else .05, .25, room=.8)
             if c >= 10 or sad: M.add(flute(f, l * q + .22, i), t + b * q - .03, .18 if c >= 13 else .13, -.15, room=.7)
