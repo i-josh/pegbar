@@ -3,13 +3,13 @@ title Your Name
 length 32s
 place snow station
 
-shot gives: 5s, wide, evening, push, snow
+shot gives: 6.4s, wide, evening, push, snow
   train waits at 46
   bo stands at 68 facing left, feeling calm
   miso stands at 42 facing right, holding parcel, feeling happy
   .5 miso says "It has your name on it. See?"
-  2.9 bo feels surprised
-  3.5 miso lifts parcel
+  2.2 bo feels surprised
+  2.7 miso gives parcel to bo
 
 shot for_me: 8.6s, close, evening, push, snow
   bo stands at 50 facing us, looking left, feeling surprised

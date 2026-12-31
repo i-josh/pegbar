@@ -11,7 +11,7 @@ Pegbar 1.0 makes short cartoons from one written page: `direct.py`. Tested from 
 
 **New:** spoken lines, for Bo and Miso. Tried on one close-up (`scenes/for_me.scene`) and one half-minute conversation (`scenes/your_name.scene`). See *Spoken lines* below.
 
-**It does not, yet:** voices for the others; two people talking at once; more than two people in a shot with confidence; a body that turns round within a shot (cut instead); people who sit, run, touch or hand a thing across in the same shot (cut, and let the other hold it).
+**It does not, yet:** voices for the others; two people talking at once; more than two people in a shot with confidence; a body that turns round within a shot (cut instead); people who sit, run or touch; a thing handed over while they face us (from the side it works: `2 miso gives parcel to bo`).
 
 **In its library:** Miso (a red panda courier), Bo (a bear who runs a station), Oriel (a storm courier), Harl (a lighthouse keeper); a snow station with a train and northern lights, and a sea road with a lighthouse; a lantern and a parcel. People and places mix freely.
 

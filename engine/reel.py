@@ -29,10 +29,10 @@ def work(a):
     if 'error' in G: raise G['error']
     k, P, x = a
     if k == 'draw':
-        from . import keys, scene, turn
+        from . import give, keys, scene, turn
         F = G['F']; S = F.shots[P['i']]; text = '\n'.join(G['book'].header(F.title, S.cast) + scene.one(S, G['book'])) + '\n'; key = md5(text, source(), P['fade']); art = f'{x}/{key}.keys'; P = dict(P, key=key, art=art, film=f'{x}/{key}.mp4'); ok = f'{x}/{key}.json'
         if os.path.exists(ok) and os.path.exists(art): return k, P, json.load(open(ok))
-        open(art, 'w').write(text); forget(P); B = keys.load(art); bad = keys.check(shot(P)) + [q for n, u in B['used'].items() for q in turn.check(n, B['solids'][n], u)]; json.dump(bad, open(ok, 'w')); return k, P, bad
+        open(art, 'w').write(text); forget(P); B = keys.load(art); bad = keys.check(shot(P)) + [q for n, u in B['used'].items() for q in turn.check(n, B['solids'][n], u)] + (give.check(S, text.split('\n')) if S.give else []); json.dump(bad, open(ok, 'w')); return k, P, bad
     if k == 'sound':
         from . import scene
         return k, P, scene.sound(G['F'], G['book'], x)
@@ -54,7 +54,7 @@ def make(page, F, name, sheet=False, film=False):
     """Draw and check every shot; then, if asked, sheets of frames and the film."""
     import book as _; from . import scene
     d = f'.cache/reel/{name}'; os.makedirs(d, exist_ok=True); os.makedirs('out', exist_ok=True); t0 = time.time(); N = len(F.shots); total = sum(S.n for S in F.shots); at = 0; todo = []
-    for i, S in enumerate(F.shots): todo.append(dict(i=i, name=S.name, n=S.n, at=at, fade=[14 if i == 0 else 9 if S.opens else 0, 26 if i == N - 1 else 11 if F.shots[i + 1].opens else 0])); at += S.n
+    for i, S in enumerate(F.shots): todo.append(dict(i=i, name=S.name, n=S.n, at=at, mid=(S.give.t + 39) / S.n if S.give else .5, fade=[14 if i == 0 else 9 if S.opens else 0, 26 if i == N - 1 else 11 if F.shots[i + 1].opens else 0])); at += S.n
     with get_context('spawn').Pool(min(WORKERS, max(N, 2)), init, (page,)) as pool:
         Q = [None] * N; bad = []
         for _, P, b in pool.imap_unordered(work, [('draw', P, d) for P in todo]): Q[P['i']] = P; bad += [(P['i'], f"shot {P['name']}: {q}") for q in b]
@@ -87,7 +87,8 @@ def make(page, F, name, sheet=False, film=False):
 def sheets(pool, Q, d, name):
     """Three frames of every shot with its name, eight shots to a sheet."""
     import skia
-    w, h, top = 640, 360, 26; jobs = [('frames', P, [(int(P['n'] * u), f"{d}/look_{P['i']}_{c}.jpg") for c, u in enumerate((.12, .5, .9))]) for P in Q]; list(pool.imap_unordered(work, jobs)); [os.remove(f) for f in glob.glob(f'out/{name}_look*.png')]; font = skia.Font(skia.Typeface('Helvetica'), 17)
+    # the middle picture shows a thing while it changes hands
+    w, h, top = 640, 360, 26; jobs = [('frames', P, [(int(P['n'] * u), f"{d}/look_{P['i']}_{c}.jpg") for c, u in enumerate((.12, P['mid'], .9))]) for P in Q]; list(pool.imap_unordered(work, jobs)); [os.remove(f) for f in glob.glob(f'out/{name}_look*.png')]; font = skia.Font(skia.Typeface('Helvetica'), 17)
     for k in range(0, len(Q), 8):
         R = Q[k:k + 8]; s = skia.Surface(3 * w, len(R) * (h + top)); c = s.getCanvas(); c.clear(0xff15161c)
         for r, P in enumerate(R):

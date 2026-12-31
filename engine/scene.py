@@ -22,7 +22,7 @@ the engine works out the rest: steps, stops, arcs, blinks, the swing of a lanter
 import difflib, math, os, re
 from types import SimpleNamespace as NS
 import numpy as np
-from . import face, mouth, speech, voice
+from . import face, give, mouth, speech, voice
 from .arms import Act, POSES, stroll
 from .stride import Gait, dup, mix
 FPS = 24
@@ -34,13 +34,13 @@ CAN = [p for p in POSES if p not in ('rest', 'back')]                           
 FEELS = dict(calm='', content='smile:.45', happy='smile:.85,brow:.15', delighted='smile:1,brow:.3', surprised='wide:.95,brow:.4,drop:.5', suspicious='squint:.95,frown:.25', worried='worry:.9,brow:.2', sad='worry:.75,shut:.22', cross='frown:.95,squint:.3', tired='shut:.45,worry:.3', asleep='shut:1', laughing='smile:1,shut:1,drop:.4')
 VERBS = {'stands': 'NAME stands at 40 [facing us|left|right] [holding THING [low|high]] [feeling FEELING] [looking WHERE]', 'walks': 'NAME walks right|left from 10 [to 60] [holding THING] [feeling FEELING];  later in a shot: 2 NAME walks to 60',
          'looks': '2 NAME looks left|right|up|down|at us|at NAME  (the head turns)', 'glances': '2 NAME glances left|right|up|down|at us  (only the eyes)', 'feels': '2 NAME feels FEELING', 'does': '2 NAME does POSE  (one arm; it stays until the next)', 'rests': '2 NAME rests  (the arm comes down)',
-         'lifts': '2 NAME lifts THING', 'lowers': '2 NAME lowers THING', 'nods': '2 NAME nods', 'blinks': '2 NAME blinks',
+         'lifts': '2 NAME lifts THING', 'lowers': '2 NAME lowers THING', 'gives': '2 NAME gives THING to NAME  (both seen from the side, face to face, about 25 apart, wide, full or medium; it takes 3s, and then the other can lift it)', 'nods': '2 NAME nods', 'blinks': '2 NAME blinks',
          'says': '2 NAME says "For me? [sighs] Nobody ever writes." [take 2]  (out loud; [sighs], [whispers], [laughs] are acted, not read)'}
 CLEAR = 15                                                    # dB by which a voice stands above everything else
 LIMITS = '''  the body keeps one direction through a shot: who faces right cannot turn or look behind; cut, and let NAME stand facing left in the next shot
   the head goes to one side in a shot, left or right, and back to us; for the other side, cut
   who stands facing us cannot walk off in that shot; who is seen from the side can stand, walk and stop
-  nobody hands a thing over, sits, runs or touches; cut, and let the other one hold it in the next shot
+  a thing goes from hand to hand only between two people seen from the side; nobody sits, runs or touches
   a change of feeling reads best facing us, medium or close; far shows only where people are'''
 
 def near(w, words): m = difflib.get_close_matches(w, list(words), 1, .5); return f'; did you mean {m[0]}?' if m else '; there is ' + ', '.join(words)
@@ -67,7 +67,7 @@ def read(text, book):
                 F.music = w[1].lower()
                 if F.music not in MUSIC: raise Fault(f'no music called {F.music}' + near(F.music, MUSIC))
             elif h == 'shot':
-                name, _, rest = ln[4:].partition(':'); S = NS(name=re.sub(r'\W+', '_', name.strip().lower()), n=0, size='wide', light='dusk', move='push', follow=None, rain=False, snow=False, broken=False, cast={}, things={}, marks=[], lines={}, now=('', 0, ''), said=[], no=no, opens=opens if F.shots else None, place=F.place, music=F.music); opens = None; F.shots.append(S); q = re.sub(r'[,;]', ' ', rest).lower().split()
+                name, _, rest = ln[4:].partition(':'); S = NS(name=re.sub(r'\W+', '_', name.strip().lower()), n=0, size='wide', light='dusk', move='push', follow=None, rain=False, snow=False, broken=False, cast={}, things={}, marks=[], lines={}, now=('', 0, ''), said=[], give=None, items=book.items, no=no, opens=opens if F.shots else None, place=F.place, music=F.music); opens = None; F.shots.append(S); q = re.sub(r'[,;]', ' ', rest).lower().split()
                 if not S.name: raise Fault('a shot needs a name: shot arrive: 5s, wide, dusk')
                 if S.name in [s.name for s in F.shots[:-1]]: raise Fault(f'two shots are called {S.name}')
                 while q:
@@ -124,7 +124,9 @@ def story(F):
             if S.size == A.size and set(S.cast) == set(A.cast) and not S.follow and not A.follow: notes.append(f'{w}: same people and same size as shot {A.name}, the cut will look like a jump; change the size, or make it one shot')
         for c, C in S.cast.items():
             i, was = ends.get(c, (None, None))
-            if i and C.item != i and S.size != 'close' and not any(D.item == i for D in S.cast.values() if D is not C): bad.append(f'{w}: {c} held the {i} in shot {was} and it is gone; add: holding {i} low. To give it away, let somebody else hold it in this shot')
+            if i and C.item != i and S.size != 'close' and not any(D.item == i for D in S.cast.values() if D is not C): bad.append(f'{w}: {c} held the {i} in shot {was} and it is gone; add: holding {i} low. To give it away, let somebody else hold it in this shot, or show it: 2 {c} gives {i} to NAME')
+            if S.give and c == S.give.to: ends = {k: v for k, v in ends.items() if v[0] != S.give.item}; ends[c] = S.give.item, S.name; continue
+            if S.give and c == S.give.who: ends.pop(c, None); continue
             if C.item: ends = {k: v for k, v in ends.items() if v[0] != C.item or k in S.cast and S.cast[k].item == C.item}; ends[c] = C.item, S.name
             elif S.size != 'close': ends.pop(c, None)
         still = [t for C in S.cast.values() for t, v, q in C.acts if t] + [t for C in S.cast.values() for t, _ in C.walks] + [f for C in S.cast.values() for f in C.gait.steps] + S.events
@@ -151,7 +153,7 @@ def line(S, t, who, w, book):
     if t is None:
         if v not in ('stands', 'walks'): raise Fault(f'"{who} {v}" needs a second in front, as in: 2 {who} {v} ...')
         if C: raise Fault(f'{who} is in this shot already')
-        C = S.cast[who] = NS(who=who, x=number(w, 'at' if v == 'stands' else 'from'), to=None, body='front' if v == 'stands' else 'side', dir=1, walking=v == 'walks', item=None, level='low', acts=[], walks=[])
+        C = S.cast[who] = NS(who=who, x=number(w, 'at' if v == 'stands' else 'from'), to=None, body='front' if v == 'stands' else 'side', dir=1, walking=v == 'walks', item=None, level='low', acts=[], walks=[], gives=None, takes=None, bow=lambda f: 0.)
         if C.x is None: S.broken = True; raise Fault(f'where? {VERBS[v]}')
         if v == 'walks': C.to = number(w, 'to'); C.dir = -1 if 'left' in w[:1] else 1; [w.remove(q) for q in ('left', 'right') if q in w[:1]]
         while w:
@@ -184,7 +186,17 @@ def line(S, t, who, w, book):
     elif v == 'does':
         if w[0] not in CAN: raise Fault(f'no pose called {w[0]}' + near(w[0], CAN))
         C.acts.append((t, v, w[0]))
+    elif v == 'gives':
+        w = [q for q in w if q not in ('the', 'a', 'to')]
+        if not C.item: raise Fault(f'{who} holds nothing to give; begin with: ... holding {next((q for q in w if q in book.items), next(iter(book.items)))} low')
+        if len(w) != 2 or w[0] != C.item: raise Fault(f'{who} holds the {C.item}; write: {t / FPS:g} {who} gives {C.item} to NAME')
+        if w[1] not in S.cast or w[1] == who: raise Fault(f'{w[1]} is not in this shot yet; begin with: {w[1]} stands at 60 facing left')
+        if S.cast[w[1]].item: raise Fault(f'{w[1]} holds the {S.cast[w[1]].item} already, and takes nothing more')
+        if S.give: raise Fault('one thing changes hands in a shot; cut for the next')
+        S.give = NS(t=t, who=who, to=w[1], item=C.item); C.acts.append((t, v, None)); S.cast[w[1]].acts.append((t, 'takes', None))
     else:
+        if v in ('lifts', 'lowers') and S.give and (t >= S.give.t and who == S.give.who or t < S.give.t and who == S.give.to): raise Fault(f'{who} does not have the {S.give.item} at {t / FPS:g}s')
+        if v in ('lifts', 'lowers') and S.give and who == S.give.to: C.acts.append((t, v, None)); return
         if v in ('lifts', 'lowers') and [q for q in w if q not in ('the', 'a', 'it')][:1] not in ([], [C.item]): raise Fault(f'{who} does not hold a {w[-1]} in this shot; begin with: ... holding {w[-1]} low')
         C.acts.append((t, v, None))
 def feeling(q):
@@ -219,7 +231,7 @@ def settle(S, book, hands, held):
             if any(C.gait.settle[f] < 1 for f in (nxt[0] - 1,)): raise Fault(f'{C.who} has not stopped yet when the next walk begins at {nxt[0] / FPS:g}s')
         C.px = [1280 - v if C.dir < 0 else v for v in C.gait.x]
         if W and W[-1][1] is not None and C.gait.settle[-1] < 1: raise Fault(f'{C.who} does not get to {W[-1][1]:g} in time: the shot must be {(S.n + abs(X(W[-1][1]) - C.px[-1]) / C.gait.v + 14) / FPS:.1f}s long, or the way shorter')
-        if any(a[1] in ('lifts', 'lowers') for a in C.acts) and not C.item: raise Fault(f'{C.who} holds nothing; begin with: ... holding {next(iter(book.items))} low')
+        if any(a[1] in ('lifts', 'lowers') for a in C.acts) and not C.item and not (S.give and S.give.to == C.who): raise Fault(f'{C.who} holds nothing; begin with: ... holding {next(iter(book.items))} low')
     S.scroll = [0.] * S.n; S.base = 0.
     if S.follow:
         L = S.cast[S.follow]; S.scroll = [v - L.px[0] for v in L.px]; far = max(map(abs, S.scroll))
@@ -231,6 +243,7 @@ def settle(S, book, hands, held):
         for B in C0[i + 1:]:
             gap = .8 * (A.actor.half * A.s + B.actor.half * B.s); f = next((f for f in range(S.n) if A.gait.settle[f] >= 1 and B.gait.settle[f] >= 1 and abs(A.px[f] - B.px[f]) < gap), None)
             if f is not None: raise Fault(f'{A.who} and {B.who} stand in each other at {f / FPS:.1f}s; leave {gap / 12.8:.0f} between them')
+    if S.give: S.now = S.give.who, S.give.t, 'gives'; give.settle(S, Fault)
     S.cam = camera(S)
     book.places[S.place].settle(S, held)
     for C in C0:
@@ -239,6 +252,7 @@ def settle(S, book, hands, held):
             z, cx = (np.interp(f, [c[0] for c in S.cam], [c[k] for c in S.cam]) for k in (3, 1)); h = 640 / z - C.actor.half * C.s * (.55 if S.size != 'close' else .3)
             if abs(C.px[f] - cx) > h: raise Fault(f'{C.who} stands half out of the picture at {f / FPS:.1f}s; between {(cx - h) / 12.8:.0f} and {(cx + h) / 12.8:.0f} is inside')
         plan(S, C, hands)
+    if S.give: S.now = S.give.who, S.give.t, 'gives'; give.passed(S, Fault)
 def camera(S):
     z0, z1, y0, y1 = dict(far=(1.02, 1.1, 352, 364), wide=(1.03, 1.1, 353, 348), full=(1.1, 1.19, 358, 346), medium=(1.52, 1.64, 300, 292), close=(1.02, 1.12, 362, 354))[S.size]; end = S.n - 1
     m = np.mean([np.mean(C.px) for C in S.cast.values()]); last = np.mean([C.px[-1] for C in S.cast.values()]); lim = lambda x, z: float(np.clip(x, 640 / z - 70, 1350 - 640 / z)); a, b = (z0, y0), (z1, y1)
@@ -289,6 +303,8 @@ def plan(S, C, hands):
             o_ = next((u for u in S.said[:-1] if u.clip and u.at < t + d_ * FPS and t < u.at + u.clip.d * FPS), None)
             if o_: raise Fault(f'{C.who} speaks while {o_.who} does; that line ends at {(o_.at / FPS + o_.clip.d):.1f}s')
         elif v == 'nods': dips.append([(t, 0.), (t + 5, 6.), (t + 10, 0.), (t + 15, 5.), (t + 21, 0.)])
+        elif v == 'gives': dips.append([(t, 0.), (t + 22, 3.), (t + 44, 3.), (t + 66, 0.)])
+        elif v == 'takes': dips.append([(t + 8, 0.), (t + 30, 6.), (t + 52, 6.), (t + 76, 0.)]); blinks.append(t + 14)
         elif v == 'blinks': blinks.append(t)
         if v in ('looks', 'glances', 'feels'): F.append((t + d if t else 0, dict(w, gaze=gz), d))
     if len(way) > 1: S.now = next(((C.who, t, v) for t, v, q in reversed(acts) if v in ('looks', 'glances') and sign(q, t) in way), S.now); raise Fault(f'{C.who} looks both left and right; in one shot the head goes to one side, so cut between them')
@@ -297,7 +313,7 @@ def plan(S, C, hands):
     zero = [f for f in F if f[0] == 0]; F = zero[-1:] + [f for f in F if f[0]]
     r = np.random.default_rng(sum(map(ord, S.name + C.who))); t = int(r.integers(20, 46))
     while t < n - 4:
-        if all(abs(t - b) > 20 for b in blinks) and all(abs(t - m[0]) > 7 for m in F[1:]): blinks.append(t)
+        if not (S.give and (C.gives or C.takes) and S.give.t + give.OUT - 2 < t + 4 and t - 4 < S.give.t + give.GONE) and all(abs(t - b) > 20 for b in blinks) and all(abs(t - m[0]) > 7 for m in F[1:]): blinks.append(t)
         t += int(r.integers(52, 92))
     C.mood = face.mix(F, blinks); C.turn = T; C.bases = bases
     ph = r.uniform(0, 6); still = lambda f: C.gait.settle[f]; hold = curve(nods)
@@ -310,11 +326,18 @@ def plan(S, C, hands):
     if hand: base_[hand] = (lambda f: stroll(A.S, G.phase[min(max(int(f), 0), n - 1)], True, 'grip', .45 * (1 - G.settle[min(max(int(f), 0), n - 1)]), .10, .22)) if side else A.poses['lantern low']
     M = {k: [(0, base_[k])] for k in 'lr'}
     if C.item and C.level == 'high': M[hand] = [(0, high)]
+    empty = lambda f: stroll(A.S, G.phase[min(max(int(f), 0), n - 1)], True, swing=1 - G.settle[min(max(int(f), 0), n - 1)])
+    if C.takes: C.prop = S.items[C.takes.item]; M['r'] = [(0, empty)]; hand = 'r'; base_['r'] = lambda f: stroll(A.S, G.phase[min(max(int(f), 0), n - 1)], True, 'grip', .45 * (1 - G.settle[min(max(int(f), 0), n - 1)]), .10, .22)
+    if C.gives or C.takes: C.bow = curve(C.bend)
     C.lifts = []
     for t, v, q in acts:
-        if v == 'does' and side and free == 'l' and q in A.unseen: raise Fault(f'{C.who} holds the {C.item} in the near hand, and "{q}" with the far one is hidden from the side; there is ' + ', '.join(p for p in CAN if p not in A.unseen) + ', or stand facing us')
+        if C.gives or C.takes: free = 'l' if (t < C.gives.t if C.gives else t >= C.takes.t) else 'r'
+        if v in ('gives', 'takes'):
+            if M['r'][-1][0] and t < M['r'][-1][0] + 2: raise Fault(f'{C.who} is still moving that arm at {t / FPS:.1f}s; leave more time before the {(C.gives or C.takes).item} changes hands')
+            M['r'] += give.marks(C, t, empty if C.gives else base_['r']); C.lifts.append(t + 20 if C.gives else t + give.DRAW - 4); continue
+        if v == 'does' and side and free == 'l' and q in A.unseen: raise Fault(f'{C.who} holds the {C.item or S.give and S.give.item} in the near hand, and "{q}" with the far one is hidden from the side; there is ' + ', '.join(p for p in CAN if p not in A.unseen) + ', or stand facing us')
         if v == 'does': k, p, d = free, A.poses.get(('side ' if side else '') + q, q), 14
-        elif v == 'rests': k, p, d = free, base_[free], 18
+        elif v == 'rests': k, p, d = free, empty if free == 'r' and (C.gives or C.takes) else base_[free], 18
         elif v == 'lifts': k, p, d = hand, high, 19; C.lifts.append(t)
         elif v == 'lowers': k, p, d = hand, base_[hand], 19; C.lifts.append(t)
         else: continue
@@ -344,7 +367,9 @@ def speaking(C, lines):
     C.mood = m; C.nod = lambda f: nod(f) + float(at(f, 'nod') or 0); C.bob = lambda f: bob(f) + float(at(f, 'bob') or 0)
 def flame(C, f):
     """Where the flame of the thing in the hand is in the picture."""
-    A = C.actor; side = C.body == 'side'; J, H, _, _ = A.arms.joints(C.hand, C.arms[C.hand].at(f), 90 if side else 0); h = J[2] + H[0] * 35 * A.arms.size; a, b = A.S.lean(C.gait.phase[f])(h[0], h[1]) if side else (h[0], h[1] + C.bob(f)); g = math.radians(C.swing[f]); d = C.prop.light; x = (1280 - C.px[f] if C.mirror else C.px[f]) + C.s * (a - d * math.sin(g)); return (1280 - x if C.mirror else x), C.y + C.s * (b + d * math.cos(g))
+    A = C.actor; side = C.body == 'side'; J, H, _, _ = A.arms.joints(C.hand, C.arms[C.hand].at(f), 90 if side else 0); h = J[2] + H[0] * 35 * A.arms.size; a, b = A.S.lean(C.gait.phase[f])(h[0], h[1]) if side else (h[0], h[1] + C.bob(f)); g = math.radians(C.swing[f]); d = C.prop.light; q = getattr(C, 'hold', {}).get(f)
+    if q: return q.at_[0] - C.s * d * math.sin(g) * C.dir, q.at_[1] + C.s * d * math.cos(g)
+    x = (1280 - C.px[f] if C.mirror else C.px[f]) + C.s * (a - d * math.sin(g)); return (1280 - x if C.mirror else x), C.y + C.s * (b + d * math.cos(g))
 def figure(S, C, k, P):
     """The layers of one person: the shadow and every drawing."""
     A = C.actor; n = S.n; L = []; w = A.half * C.s; tint = P.tint(S)
@@ -353,10 +378,10 @@ def figure(S, C, k, P):
     for f in range(n):
         b = [q for t, q in C.bases if t <= f][-1]; m = dict(C.mood(f))
         if b != A.base: m = {q: v for q, v in m.items() if q == 'gaze' or (q == 'shut' and b not in A.closed)}
-        P = {q: a.at(f) for q, a in C.arms.items()}; st = NS(x=1280 - C.px[f] if C.mirror else C.px[f], y=C.y, s=C.s, phase=C.gait.phase[f], settle=C.gait.settle[f], arms=P, face=(f'{C.who}_{b}@f{f}', face.write(m)), nod=C.nod(f), bob=C.bob(f), hold={C.hand: C.prop.prop} if C.hand else {}, swing={C.hand: C.swing[f]} if C.hand else {}, f=f)
-        A.S.settle = st.settle if C.body == 'side' else 0.
+        P = {q: a.at(f) for q, a in C.arms.items()}; st = NS(x=1280 - C.px[f] if C.mirror else C.px[f], y=C.y, s=C.s, phase=C.gait.phase[f], settle=C.gait.settle[f], arms=P, face=(f'{C.who}_{b}@f{f}', face.write(m)), nod=C.nod(f), bob=C.bob(f), hold=({C.hand: C.hold[f]} if f in C.hold else {}) if C.gives or C.takes else {C.hand: C.prop.prop} if C.hand else {}, swing={C.hand: C.swing[f]} if C.hand else {}, f=f)
+        A.S.settle = st.settle if C.body == 'side' else 0.; A.S.bow = C.bow(f)
         try: D = (A.side if C.body == 'side' else A.front)(st)
-        finally: A.S.settle = 0.
+        finally: A.S.settle = A.S.bow = 0.
         L += [f'    key k{f}'] + D; sh += f' {f} k{f}'
     return L + [sh]
 def snowing(S, near):
@@ -380,7 +405,8 @@ def one(S, book):
         for b in sorted({b for _, b in C.bases}): L.append(f'    turn {C.who}_{b} ' + ' '.join(f'{f}:{b}@{a}' + (f'/{d}' if d else '') for f, a, d in C.turn) + ' dip=8 blink=0')
     L += P.draw(S, sum([figure(S, C, k, P) for k, C in enumerate(S.cast.values())], snowing(S, 0) if S.snow else []) + (snowing(S, 1) if S.snow else [])); a, c, e = LIGHTS[S.light]; L += [f'  fx dusk c={c} to={e} a={a}'] if not P.tint(S) else []
     for C in S.cast.values():
-        if C.hand and C.prop.light: L += [f'  fx lamp r={(640 if S.size == "close" else 400 * C.s / .92 + 40):.0f} a={(.8 if S.size == "close" else .7) * P.glow:.2f} p=' + '|'.join('%.1f,%.1f' % flame(C, f) for f in range(S.n))]
+        if not C.hand or not C.prop.light or C.takes: continue
+        T = S.cast[C.gives.to] if C.gives else None; L += [f'  fx lamp r={(640 if S.size == "close" else 400 * C.s / .92 + 40):.0f} a={(.8 if S.size == "close" else .7) * P.glow:.2f} p=' + '|'.join('%.1f,%.1f' % flame(T if T and f in T.hold else C, f) for f in range(S.n))]
     return L + P.lights(S)
 def sound(F, book, out):
     from .sound import Track

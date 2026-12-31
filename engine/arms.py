@@ -124,8 +124,9 @@ class Act:
     def __init__(s, marks, arms=None, soft=.05): s.fit = lambda p: arms.fit(p) if arms else POSES[p] if isinstance(p, str) else p; s.marks = [(m[0], m[1] if callable(m[1]) else s.fit(m[1]), m[2] if len(m) > 2 else 10) for m in marks]; s.soft = soft
     def raw(s, f):
         k = max([i for i, m in enumerate(s.marks) if m[0] - m[2] <= f] or [0]); t, b, n = s.marks[k]
-        if not k or f >= t + n * .9: return b, b, 1., f - t, t
-        a = s.marks[k - 1][1]; u = (f - t + n) / n; v = u * u * (3 - 2 * u) if u < 1 else 1 + s.soft * math.sin((u - 1) / .9 * math.pi) * (1 - (u - 1) / .9); return a, b, v, f - t, t
+        room = min(n * .9, s.marks[k + 1][0] - s.marks[k + 1][2] - t) if k + 1 < len(s.marks) else n * .9          # a little past and back, and over before the next change begins
+        if not k or f >= t + max(0, room): return b, b, 1., f - t, t
+        a = s.marks[k - 1][1]; u = (f - t + n) / n; q = (f - t) / max(1e-6, room); v = u * u * (3 - 2 * u) if u < 1 else 1 + s.soft * room / (n * .9) * math.sin(q * math.pi) * (1 - q); return a, b, v, f - t, t
     def at(s, f):
         a, b, u, since, t = s.raw(f); a0, b0 = a, b; a, b = (s.fit(q(f)) if callable(q) else q for q in (a, b)); o = SimpleNamespace(**b.__dict__); on = min(1, max(0, (since + 5) / 8)); o.rock = b.rock * on; o.phase = 2 * math.pi * (f - t) / max(1, b.beat)
         if a0 is b0: return o
@@ -143,10 +144,14 @@ def stroll(S, p, near=True, shape='relaxed', swing=1., out=.10, bend=0.):
 class Prop:
     """Something to hold: its drawing, upright, held at 0,0."""
     def __init__(s, items, size=1., hang=False, at=(35, 2, 9)): s.items, s.size, s.hang, s.at = items, size, hang, V(*at)
+    dx = dy = 0.; k = 1.; flip = False
+    def moved(s, dx, dy, k, flip=False):
+        """The same thing a little beside the hand, k times as large, or the other way round: on its way from one hand to another (engine/give.py)."""
+        q = Prop(s.items, s.size, s.hang, s.at); q.dx, q.dy, q.k, q.flip = dx, dy, k, flip; return q
     def lay(s, n, F, H, view, k, x, y, z, swing=0.):
         from .stride import put
         g = view(H + (s.at @ F) * k); up = view(H + (s.at @ F) * k + F[1] * 20)[:2] - g[:2]; l = float(np.hypot(*up)) / 20
-        a, sq = (swing, 1.) if s.hang else (math.degrees(math.atan2(up[0], -up[1])), max(.12, l)); return put(s.items, x + g[0] * z, y + g[1] * z, s.size * z * g[3], n + 'p_', turn=a, warp=lambda i, j: (i, j * sq))
+        a, sq = (swing, 1.) if s.hang else (math.degrees(math.atan2(up[0], -up[1])), max(.12, l)); return put(s.items, x + g[0] * z + s.dx, y + g[1] * z + s.dy, s.size * z * g[3] * s.k, n + 'p_', flip=s.flip, turn=a, warp=lambda i, j: (i, j * sq))
 # ---------------------------------------------------------------- the arm
 class Arms:
     def __init__(s, shoulder=(76, -392, 0), upper=72, fore=68, width=(62, 60, 56), coat=('coat', 'coats'), skin=('skin', 'skinsh'), far=None, farskin=None, inside=None, size=.8, mitten=False, line='inkb', w=2.2, cuff=26, folds=None, web=.8, lens=900., thick=40, splay=0., marks=None, drape=0.):

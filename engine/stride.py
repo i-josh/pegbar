@@ -103,6 +103,7 @@ class Stride:
     def __init__(s, leg=274., hip=295., stride=176., stand=.6, bob=6., heel=20., push=46., lift=13., swing=.5, elbow=.3, back=-.2, width=(74, 56, 44), shoe=1., lean=.06, hem=-190., waist=-400., colors=None):
         s.bone, s.hip, s.stride, s.stand, s.bob, s.heel, s.push, s.up, s.swing, s.elbow, s.back, s.width, s.shoe, s.tilt, s.hem, s.waist = leg / 2, hip, stride, stand, bob, heel, push, lift, swing, elbow, back, width, shoe, lean, hem, waist
         s.colors = colors or dict(near=('boot', 'boots', 'leg', 'legs'), far=('boots', 'straps', 'legs', 'ink'))
+    bow = 0.                                                                               # how far the back is bent forward from the hips, in radians: to take something, to look down at somebody
     settle = 0.                                                                            # 1: standing, at the phases stand/2 and stand/2 + .5, where the feet pass each other
     def pace(s, z=1., fps=24, cycle=24): return s.stride / s.stand / cycle * z * 24 / fps
     def foot(s, p):
@@ -136,7 +137,12 @@ class Stride:
     def rise(s, p): hy, hx = s.hips(p); return hx, hy + s.hip
     def beat(s, p): return -math.sin(2 * math.pi * (p + .22))
     def lean(s, p):
-        hx, up = s.rise(p); return lambda a, b: (a + hx - (b + s.hip - 10) * s.tilt * (b < 10 - s.hip), b + up)
+        hx, up = s.rise(p); sb, cb = math.sin(s.bow), math.cos(s.bow)
+        def f(a, b):
+            h = -(b + s.hip - 10)
+            if h <= 0: return a + hx, b + up
+            return a + hx + h * s.tilt + h * sb, b + up + h * (1 - cb) + (a * sb * min(1., h / 120) if sb else 0.)
+        return f
     def coat(s, p, half=(90, 110)):
         """The skirt of a coat, half= its half width at the hem before and behind: the knee pushes it out in front, the trailing leg behind, and the hem swings late."""
         fr, bk = max(s.knee(p, True)[0], s.knee(p - .5, False)[0]), min(s.foot(p)[0], s.foot(p - .5)[0]); tp = 2 * math.pi
@@ -157,7 +163,7 @@ class Stride:
         return o
     def head(s, p, neck):
         """Where the head goes (from where it was drawn, neck= its height above the hips) and how far it nods, in degrees."""
-        hx, up = s.rise(p); tp = 2 * math.pi; return hx + neck * s.tilt, up + 1.5 * math.cos(tp * 2 * (p - .08)), 2 + 1.6 * math.cos(tp * 2 * p)
+        hx, up = s.rise(p); tp = 2 * math.pi; return hx + neck * (s.tilt + math.sin(s.bow)), up + 1.5 * math.cos(tp * 2 * (p - .08)) + neck * (1 - math.cos(s.bow)), 2 + 1.6 * math.cos(tp * 2 * p) + math.degrees(s.bow) * .6
     def check(s, cycle=24):
         bad = []; pt = lambda p, x: (lambda ax, ay, a: (ax + x * math.cos(a) - 38 * s.shoe * math.sin(a), ay + x * math.sin(a) + 38 * s.shoe * math.cos(a)))(*s.foot(p)); v = s.pace(cycle=cycle); last = None; slip = deep = 0
         for k in range(int(s.stand * cycle * 4)):
